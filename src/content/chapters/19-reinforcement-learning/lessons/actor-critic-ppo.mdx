@@ -1,0 +1,96 @@
+<Section id="actor-critic">
+
+REINFORCE-un dispersiyası böyükdür, çünki hər hərəkəti bütün epizodun küylü qaytarımı ilə qiymətləndirir. DQN isə yalnız dəyərləri öyrənir. <Term id="actor-critic" full /> üsulları ikisini birləşdirir:
+
+- **aktyor** — siyasət $\pi_\theta(a \mid s)$, hərəkətləri seçir;
+- **tənqidçi** — dəyər funksiyası $V_\phi(s)$, vəziyyətin nə qədər yaxşı olduğunu qiymətləndirir.
+
+Aktyor qaytarımın özü ilə deyil, <Term id="advantage" full /> ilə öyrədilir:
+
+$$
+A(s_t, a_t) = Q(s_t, a_t) - V(s_t) \approx \underbrace{r_{t+1} + \gamma\, r_{t+2} + \dots + \gamma^{n} V_\phi(s_{t+n})}_{n\ \text{steps}} - V_\phi(s_t)
+$$
+
+Üstünlük “bu hərəkət həmin vəziyyətdəki **orta** davranışdan nə qədər yaxşı oldu?” sualına cavab verir. Tənqidçi baza xətti rolunu oynayır və dispersiyanı kəskin azaldır. Üstəlik, epizodun sonunu gözləmək lazım deyil: $n$ addımdan sonra qalan gələcək $V_\phi$ ilə təxmin edilir.
+
+İtki üç hissədən ibarətdir:
+
+$$
+\mathcal{L} = \underbrace{-\log \pi_\theta(a_t \mid s_t)\, \hat{A}_t}_{\text{actor}} + c_1 \underbrace{\left(V_\phi(s_t) - \hat{G}_t\right)^2}_{\text{critic}} - c_2 \underbrace{\mathcal{H}\left[\pi_\theta(\cdot \mid s_t)\right]}_{\text{entropy}}
+$$
+
+Entropiya bonusu siyasətin vaxtından əvvəl deterministik olmasının qarşısını alır və kəşfiyyatı qoruyur. **A2C/A3C** (2016) bu sxemi paralel mühitlərlə tətbiq edir.
+
+</Section>
+
+<Section id="ppo">
+
+Siyasət qradiyentlərinin başqa problemi: çox böyük addım siyasəti “sındıra” bilər. Pis siyasət isə pis məlumat toplayır, sonra bərpası çətin olur. <Term id="ppo" full /> (Şulman və b., 2017) yeniləməni məhdudlaşdırır. Köhnə və yeni siyasətin ehtimal nisbəti $\rho_t = \pi_\theta(a_t \mid s_t) / \pi_{\theta_\text{old}}(a_t \mid s_t)$ olmaqla:
+
+$$
+\mathcal{L}^{\text{clip}} = -\,\mathbb{E}_t\left[\min\left(\rho_t \hat{A}_t,\ \operatorname{clip}(\rho_t, 1 - \epsilon, 1 + \epsilon)\, \hat{A}_t\right)\right], \qquad \epsilon \approx 0.2
+$$
+
+Nisbət $[0.8, 1.2]$ intervalından çıxanda qradiyent kəsilir: siyasət bir yeniləmədə köhnəsindən çox uzaqlaşa bilmir. Bunun sayəsində eyni toplanmış məlumat üzərində bir neçə epoxa öyrətmək təhlükəsiz olur.
+
+PPO sadədir, sabitdir və geniş məsələlərdə yaxşı işləyir. Ona görə o, bu gün ən çox istifadə olunan RL alqoritmidir: robototexnika, oyunlar (OpenAI Five, Dota 2) və <Term id="rlhf" full />.
+
+</Section>
+
+<Section id="landscape">
+
+Müasir gücləndirməli öyrənmənin xəritəsi:
+
+| Yanaşma | Nümunələr | Nə vaxt |
+|---|---|---|
+| Dəyərə əsaslanan | DQN, Rainbow | diskret hərəkətlər, simulyator ucuzdur |
+| Siyasət qradiyenti / aktyor–tənqidçi | A2C, **PPO** | universal, sabit |
+| Kəsilməz idarə | DDPG, TD3, **SAC** | robototexnika; SAC entropiyanı maksimuma çatdırır |
+| Model əsaslı | AlphaZero, MuZero, Dreamer | mühitin modelini öyrənib onda “planlaşdırmaq” |
+| Oflayn RL | CQL, IQL | yalnız əvvəlcədən toplanmış məlumat (tibb, sənaye) |
+
+**AlphaZero** (2017) siyasət–dəyər şəbəkəsini Monte-Karlo ağac axtarışı ilə birləşdirdi və yalnız öz-özünə oynayaraq şahmatda, sogi və Go-da ən güclü proqramları üstələdi. **MuZero** oyunun qaydalarını belə bilmədən öz modelini öyrəndi.
+
+Praktik məsləhətlər:
+
+- Alqoritmləri sıfırdan yazmaq əvəzinə **Stable-Baselines3** kimi yoxlanılmış kitabxanalardan başlayın: `PPO("MlpPolicy", env).learn(100_000)`.
+- Nəticələr toxumdan çox asılıdır — həmişə bir neçə toxumla yoxlayın.
+- **Mükafatın dizaynı** çətin və təhlükəlidir. Agent mükafatı gözlənilməz “boşluqlarla” maksimuma çatdıra bilər (*reward hacking*): məsələn, qayıq yarışında xal toplamaq üçün sonsuz dairə vurmaq.
+
+</Section>
+
+<Section id="rlhf">
+
+Fəsil 15-də gördük ki, ChatGPT kimi asistentlər <Term id="rlhf" /> ilə uyğunlaşdırılır. İndi onu RL dilində yaza bilərik:
+
+- **agent** — dil modeli; **siyasət** $\pi_\theta$ — növbəti tokenin paylanması;
+- **hərəkət** — token, **epizod** — bütün cavab;
+- **mükafat** — insanların cavab müqayisələri ilə öyrədilmiş **mükafat modelinin** cavaba verdiyi qiymət. Epizodun sonunda bir dəfə verilir;
+- **alqoritm** — PPO. Mükafata əlavə olaraq ilkin modeldən KL uzaqlaşma cəzası tətbiq olunur ki, model mükafat modelini “aldatmaq” üçün mənasız mətnlərə qaçmasın.
+
+Son illərdə alternativlər yayılıb: **DPO** mükafat modelini və RL dövrünü tamamilə aradan qaldırır. **GRPO** isə tənqidçi əvəzinə eyni sorğuya verilmiş bir neçə cavabın orta mükafatını baza xətti kimi istifadə edir. Riyazi məsələlərdə yoxlanıla bilən mükafatla (cavab düzdür, ya yox) öyrədilən “düşünən” modellər məhz belə RL ilə gücləndirilir.
+
+</Section>
+
+<Section id="python">
+
+A2C CartPole-da: ortaq gövdə (64 neyron, tanh), aktyor və tənqidçi başlıqları, 32 addımlıq təcrübə parçaları, entropiya bonusu 0.01. Cəmi 1 200 yeniləmə, yəni 38 400 addım.
+
+<PythonExample id="ch19.code.a2c" />
+
+- Son 10 epizodun orta uzunluğu 29-dan (100-cü yeniləmə) 133 → 174-ə qalxır, sonra 127-yə enib yenidən 184-ə qalxır. Öyrədilmiş aktyor acgöz rejimdə 50 yeni epizodda orta hesabla **160** addım dayanır.
+- Tənqidçinin başlanğıc vəziyyət üçün qiyməti $V(s_0) \approx 85$-dir (maksimum 100), yəni o, uzun epizodlar gözləyir.
+- Bu kiçik təcrübədə A2C nə REINFORCE-un 500-nə çatdı, nə də sabit artdı. Səbəblər: az addım (38 400), tək mühit, tənzimlənməmiş hiperparametrlər. Praktikada paralel mühitlər, GAE və PPO-nun kəsilmiş itkisi nəticəni xeyli yaxşılaşdırır — tapşırıqda PPO-ya keçəcəksiniz.
+
+</Section>
+
+<Section id="summary">
+
+- **Aktyor–tənqidçi:** siyasət üstünlüklə ($A = Q - V$) öyrədilir, tənqidçi dispersiyanı azaldır. Entropiya bonusu kəşfiyyatı qoruyur.
+- **PPO** kəsilmiş ehtimal nisbəti ilə yeniləmələri məhdudlaşdırır. Sadə, sabit və bu gün ən çox istifadə olunan alqoritmdir.
+- Mənzərə: dəyərə əsaslanan, siyasətə əsaslanan, kəsilməz idarə (SAC), model əsaslı (AlphaZero, MuZero), oflayn RL.
+- **RLHF**-də dil modeli agentdir, mükafat modeli mükafat verir, PPO (və ya DPO/GRPO) uyğunlaşdırır.
+
+Fəsil 19-u — və bütün kursu — tamamladınız. Bilikləri yoxlamaq üçün [yekun testi](/exercises/ch19.quiz.final) həll edin.
+
+</Section>

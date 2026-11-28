@@ -1,0 +1,101 @@
+<Section id="localization">
+
+Təsnifat şəkildə **nə** olduğunu deyir. Lokalizasiya isə onun **harada** olduğunu da deyir. Nəticə obyekti əhatə edən düzbucaqlıdır, yəni <Term id="bounding-box" full />. Qutu adətən iki künclə $(x_1, y_1, x_2, y_2)$ və ya mərkəz, en və hündürlüklə $(c_x, c_y, w, h)$ verilir.
+
+Bir obyekt üçün həll sadədir: CNN-ə **ikinci çıxış** (başlıq) əlavə etmək.
+
+- **təsnifat başlığı:** sinif logitləri, itki — çarpaz entropiya;
+- **reqressiya başlığı:** 4 koordinat, itki — MSE, Huber və ya IoU itkisi.
+
+Ümumi itki çəkili cəmdir, məsələn $L = L_\text{sinif} + \lambda L_\text{qutu}$. Koordinatlar şəklin ölçüsünə bölünərək normallaşdırılır və sigmoid ilə 0–1 aralığında saxlanılır.
+
+Lokalizasiyanın keyfiyyətini ölçmək üçün MSE yaxşı deyil. Kiçik obyektdə 5 piksellik xəta böyük, nəhəng obyektdə isə əhəmiyyətsizdir. Standart ölçü <Term id="intersection-over-union" full />dur.
+
+</Section>
+
+<Section id="iou-nms">
+
+$$
+\text{IoU}(A, B) = \frac{\lvert A \cap B \rvert}{\lvert A \cup B \rvert}
+$$
+
+IoU 0 ilə 1 arasındadır:
+
+- 1 — qutular tam üst-üstə düşür;
+- 0 — kəsişmə yoxdur.
+
+Adətən IoU ≥ 0.5 “düzgün tapılmış” obyekt sayılır.
+
+<Term id="object-detection" full /> daha çətin məsələdir. Şəkildə istənilən sayda obyekt ola bilər. Detektorlar adətən çoxlu namizəd qutu proqnozlaşdırır. Nəticədə eyni obyekt üçün bir neçə yaxın qutu yaranır. Onları təmizləmək üçün <Term id="non-max-suppression" full /> istifadə olunur:
+
+1. Əminliyi həddən aşağı olan qutular atılır.
+2. Qalanlar əminliyə görə sıralanır. Ən əmin qutu saxlanılır.
+3. Onunla IoU-su həddən (məsələn, 0.5) böyük olan bütün qutular silinir.
+4. Növbəti ən əmin qutu üçün 2–3-cü addımlar təkrarlanır.
+
+Detektorların keyfiyyəti <Term id="mean-average-precision" full /> ilə ölçülür. Hər sinif üçün precision–recall əyrisinin altındakı sahə (AP) hesablanır (Fəsil 3), sonra siniflər üzrə orta götürülür. *mAP@0.5*-də IoU ≥ 0.5 düzgün sayılır. COCO metriki isə IoU 0.5-dən 0.95-ə qədər bir neçə hədd üzrə ortadır.
+
+</Section>
+
+<Section id="simulation">
+
+Detektor iki obyekt üçün səkkiz namizəd qutu verib. NMS-in hədləri ilə oynayın.
+
+<Demo id="iou-nms" />
+
+</Section>
+
+<Section id="detectors">
+
+Detektorlar iki böyük ailəyə bölünür:
+
+**İki-mərhələli detektorlar** (R-CNN → Fast R-CNN → **Faster R-CNN**):
+
+1. *Region Proposal Network* (RPN) obyekt ola biləcək ~1 000–2 000 bölgə təklif edir.
+2. Hər bölgə üçün əlamətlər kəsilir (*RoI pooling/align*), təsnif olunur və qutu dəqiqləşdirilir.
+
+Dəqiqdir, lakin nisbətən yavaşdır. **Mask R-CNN** buna hər obyekt üçün piksel maskası əlavə edir, yəni nüsxə seqmentasiyası aparır (növbəti dərs).
+
+**Bir-mərhələli detektorlar** (**<Term id="yolo" full />**, SSD, RetinaNet) bütün qutuları **bir keçiddə** proqnozlaşdırır:
+
+- Şəkil tor (grid) xanalarına bölünür. Hər xana mərkəzi onun daxilinə düşən obyektlər üçün qutular, əminlik və sinif ehtimalları proqnozlaşdırır.
+- Əvvəlcədən təyin olunmuş *lövbər qutular* (anchor boxes) müxtəlif ölçü və formalı obyektlərə uyğunlaşmağa kömək edir. Müasir versiyalar lövbərsiz də işləyir.
+- Şəbəkə <Term id="fully-convolutional-network" full />dir, istənilən ölçülü şəkli qəbul edir.
+
+YOLO 2015-dən bəri onlarla versiyadan keçib. Bu gün real vaxtda (saniyədə onlarla kadr) yüksək dəqiqliklə işləyir və sənayedə ən populyar detektorlardan biridir. Transformer əsaslı detektorlar da var (DETR). Onlar NMS-siz, birbaşa obyekt dəsti proqnozlaşdırır.
+
+TorchVision hazır detektorlar təqdim edir: `fasterrcnn_resnet50_fpn`, `retinanet_resnet50_fpn`, `ssdlite320_mobilenet_v3_large` və s. Hamısı COCO-da öyrədilmiş çəkilərlə gəlir.
+
+</Section>
+
+<Section id="tracking">
+
+Videoda obyektləri kadrdan-kadra izləmək üçün detektor hər kadrda işlədilir. Sonra yeni aşkarlamalar əvvəlki izlərlə uyğunlaşdırılır. Populyar **DeepSORT** alqoritmi iki mənbədən istifadə edir:
+
+- **hərəkət modeli** (Kalman filtri): obyektin növbəti mövqeyini proqnozlaşdırır;
+- **görünüş əlamətləri:** CNN obyektin “barmaq izini” çıxarır, ona görə bir-birinə yaxın obyektlər qarışdırılmır.
+
+Uyğunlaşdırma IoU və əlamətlərin oxşarlığı əsasında aparılır (Macar alqoritmi). Müasir izləyicilər (ByteTrack və s.) aşağı əminlikli aşkarlamalardan da istifadə edərək itən obyektləri daha yaxşı bərpa edir.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch12.code.loc" />
+
+- **Lokalizasiya:** sintetik 32×32 şəkillərdə model həm sinfi (kvadrat və ya dairə, dəqiqlik 1.000), həm də qutunu proqnozlaşdırır. Orta IoU **0.837**-dir. Qutuların 99.5%-i IoU ≥ 0.5 meyarını ödəyir.
+- **IoU:** yaxın qutular arasında 0.822, fərqli obyektlərin qutuları arasında 0.0.
+- **NMS:** 6 namizəddən IoU həddi 0.5 olduqda 3 qutu qalır (3, 0, 5), yəni hər obyekt üçün bir. Hədd 0.7 olduqda IoU-su 0.68 olan qutu 2 də saxlanılır. Hədd 0.85 olduqda heç nə silinmir. Hədd seçimi təkrar qutularla bitişik obyektlərin itməsi arasında kompromisdir.
+
+Modelin quruluşuna diqqət edin. Gövdədən sonra **Flatten** istifadə etdik, qlobal pooling yox. Qlobal pooling fəza informasiyasını, yəni obyektin harada olduğunu, silərdi.
+
+</Section>
+
+<Section id="summary">
+
+- **Lokalizasiya:** təsnifat başlığı + qutu reqressiyası başlığı, itkilərin çəkili cəmi.
+- **IoU** = kəsişmə / birləşmə. IoU ≥ 0.5 adətən düzgün aşkarlama sayılır. Metrik **mAP**-dır.
+- **NMS** eyni obyektin təkrar qutularını silir. IoU həddi vacib hiperparametrdir.
+- **İki-mərhələli** (Faster R-CNN) detektorlar dəqiqdir, **bir-mərhələli** (YOLO) detektorlar sürətlidir. İzləmə üçün aşkarlama + uyğunlaşdırma (DeepSORT) istifadə olunur.
+
+</Section>

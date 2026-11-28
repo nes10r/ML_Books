@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" font-family="Inter, system-ui, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">ViT və CLIP</title>
+<desc id="d">Solda ViT: şəkil yamaqlara bölünür, yamaq yerləşdirmələri, [CLS] və mövqe yerləşdirmələri transformer kodlayıcısına verilir. Sağda CLIP: şəkil və mətn kodlayıcıları və oxşarlıq matrisi.</desc>
+<rect width="960" height="420" rx="20" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker></defs>
+<text x="230" y="36" text-anchor="middle" font-size="16" font-weight="700" fill="#4f46e5">Vision Transformer</text>
+<rect x="40" y="70" width="38" height="38" fill="#f1f5f9" stroke="#4f46e5" stroke-width="2.5"/><text x="59" y="94" text-anchor="middle" font-size="12" fill="#4f46e5">1</text>
+<rect x="80" y="70" width="38" height="38" fill="#f1f5f9" stroke="#0891b2" stroke-width="2.5"/><text x="99" y="94" text-anchor="middle" font-size="12" fill="#0891b2">2</text>
+<rect x="120" y="70" width="38" height="38" fill="#f1f5f9" stroke="#16a34a" stroke-width="2.5"/><text x="139" y="94" text-anchor="middle" font-size="12" fill="#16a34a">3</text>
+<rect x="40" y="110" width="38" height="38" fill="#f1f5f9" stroke="#c2410c" stroke-width="2.5"/><text x="59" y="134" text-anchor="middle" font-size="12" fill="#c2410c">4</text>
+<rect x="80" y="110" width="38" height="38" fill="#f1f5f9" stroke="#db2777" stroke-width="2.5"/><text x="99" y="134" text-anchor="middle" font-size="12" fill="#db2777">5</text>
+<rect x="120" y="110" width="38" height="38" fill="#f1f5f9" stroke="#7c3aed" stroke-width="2.5"/><text x="139" y="134" text-anchor="middle" font-size="12" fill="#7c3aed">6</text>
+<rect x="40" y="150" width="38" height="38" fill="#f1f5f9" stroke="#ca8a04" stroke-width="2.5"/><text x="59" y="174" text-anchor="middle" font-size="12" fill="#ca8a04">7</text>
+<rect x="80" y="150" width="38" height="38" fill="#f1f5f9" stroke="#0f766e" stroke-width="2.5"/><text x="99" y="174" text-anchor="middle" font-size="12" fill="#0f766e">8</text>
+<rect x="120" y="150" width="38" height="38" fill="#f1f5f9" stroke="#64748b" stroke-width="2.5"/><text x="139" y="174" text-anchor="middle" font-size="12" fill="#64748b">9</text>
+<text x="99" y="210" text-anchor="middle" font-size="12" fill="#475569">şəkil → 9 yamaq</text>
+<line x1="170" y1="130" x2="200" y2="130" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="205" y="90" width="34" height="80" rx="6" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/><text x="222" y="134" text-anchor="middle" font-size="11" fill="#c2410c">CLS</text>
+<rect x="243" y="90" width="20" height="80" rx="5" fill="#f8fafc" stroke="#4f46e5" stroke-width="2"/><text x="253" y="186" text-anchor="middle" font-size="9" fill="#64748b">1</text>
+<rect x="265" y="90" width="20" height="80" rx="5" fill="#f8fafc" stroke="#0891b2" stroke-width="2"/><text x="275" y="186" text-anchor="middle" font-size="9" fill="#64748b">2</text>
+<rect x="287" y="90" width="20" height="80" rx="5" fill="#f8fafc" stroke="#16a34a" stroke-width="2"/><text x="297" y="186" text-anchor="middle" font-size="9" fill="#64748b">3</text>
+<rect x="309" y="90" width="20" height="80" rx="5" fill="#f8fafc" stroke="#c2410c" stroke-width="2"/><text x="319" y="186" text-anchor="middle" font-size="9" fill="#64748b">4</text>
+<rect x="331" y="90" width="20" height="80" rx="5" fill="#f8fafc" stroke="#db2777" stroke-width="2"/><text x="341" y="186" text-anchor="middle" font-size="9" fill="#64748b">5</text>
+<rect x="353" y="90" width="20" height="80" rx="5" fill="#f8fafc" stroke="#7c3aed" stroke-width="2"/><text x="363" y="186" text-anchor="middle" font-size="9" fill="#64748b">6</text>
+<rect x="375" y="90" width="20" height="80" rx="5" fill="#f8fafc" stroke="#ca8a04" stroke-width="2"/><text x="385" y="186" text-anchor="middle" font-size="9" fill="#64748b">7</text>
+<rect x="397" y="90" width="20" height="80" rx="5" fill="#f8fafc" stroke="#0f766e" stroke-width="2"/><text x="407" y="186" text-anchor="middle" font-size="9" fill="#64748b">8</text>
+<rect x="419" y="90" width="20" height="80" rx="5" fill="#f8fafc" stroke="#64748b" stroke-width="2"/><text x="429" y="186" text-anchor="middle" font-size="9" fill="#64748b">9</text>
+<text x="335" y="80" text-anchor="middle" font-size="11" fill="#475569">+ mövqe yerləşdirmələri</text>
+<line x1="335" y1="196" x2="335" y2="226" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="205" y="230" width="260" height="56" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/><text x="335" y="263" text-anchor="middle" font-size="13" fill="#0f172a">Transformer kodlayıcısı × L</text>
+<line x1="222" y1="288" x2="222" y2="318" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/><text x="222" y="338" text-anchor="middle" font-size="12" fill="#c2410c">[CLS] → sinif</text>
+<line x1="490" y1="40" x2="490" y2="390" stroke="#e2e8f0" stroke-width="2"/>
+<text x="720" y="36" text-anchor="middle" font-size="16" font-weight="700" fill="#16a34a">CLIP</text>
+<rect x="520" y="70" width="120" height="44" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/><text x="580" y="97" text-anchor="middle" font-size="12" fill="#0f172a">Şəkil kodlayıcısı</text>
+<rect x="660" y="70" width="120" height="44" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/><text x="720" y="97" text-anchor="middle" font-size="12" fill="#0f172a">Mətn kodlayıcısı</text>
+<text x="580" y="134" text-anchor="middle" font-size="11" fill="#475569">I₁ … I₄</text><text x="720" y="134" text-anchor="middle" font-size="11" fill="#475569">T₁ … T₄</text>
+<rect x="610" y="160" width="42" height="42" fill="#16a34a" opacity="0.85" stroke="#e2e8f0"/><text x="631" y="186" text-anchor="middle" font-size="10" fill="#ffffff">I1·T1</text>
+<rect x="654" y="160" width="42" height="42" fill="#f1f5f9" opacity="1" stroke="#e2e8f0"/><text x="675" y="186" text-anchor="middle" font-size="10" fill="#64748b">I1·T2</text>
+<rect x="698" y="160" width="42" height="42" fill="#f1f5f9" opacity="1" stroke="#e2e8f0"/><text x="719" y="186" text-anchor="middle" font-size="10" fill="#64748b">I1·T3</text>
+<rect x="742" y="160" width="42" height="42" fill="#f1f5f9" opacity="1" stroke="#e2e8f0"/><text x="763" y="186" text-anchor="middle" font-size="10" fill="#64748b">I1·T4</text>
+<rect x="610" y="204" width="42" height="42" fill="#f1f5f9" opacity="1" stroke="#e2e8f0"/><text x="631" y="230" text-anchor="middle" font-size="10" fill="#64748b">I2·T1</text>
+<rect x="654" y="204" width="42" height="42" fill="#16a34a" opacity="0.85" stroke="#e2e8f0"/><text x="675" y="230" text-anchor="middle" font-size="10" fill="#ffffff">I2·T2</text>
+<rect x="698" y="204" width="42" height="42" fill="#f1f5f9" opacity="1" stroke="#e2e8f0"/><text x="719" y="230" text-anchor="middle" font-size="10" fill="#64748b">I2·T3</text>
+<rect x="742" y="204" width="42" height="42" fill="#f1f5f9" opacity="1" stroke="#e2e8f0"/><text x="763" y="230" text-anchor="middle" font-size="10" fill="#64748b">I2·T4</text>
+<rect x="610" y="248" width="42" height="42" fill="#f1f5f9" opacity="1" stroke="#e2e8f0"/><text x="631" y="274" text-anchor="middle" font-size="10" fill="#64748b">I3·T1</text>
+<rect x="654" y="248" width="42" height="42" fill="#f1f5f9" opacity="1" stroke="#e2e8f0"/><text x="675" y="274" text-anchor="middle" font-size="10" fill="#64748b">I3·T2</text>
+<rect x="698" y="248" width="42" height="42" fill="#16a34a" opacity="0.85" stroke="#e2e8f0"/><text x="719" y="274" text-anchor="middle" font-size="10" fill="#ffffff">I3·T3</text>
+<rect x="742" y="248" width="42" height="42" fill="#f1f5f9" opacity="1" stroke="#e2e8f0"/><text x="763" y="274" text-anchor="middle" font-size="10" fill="#64748b">I3·T4</text>
+<rect x="610" y="292" width="42" height="42" fill="#f1f5f9" opacity="1" stroke="#e2e8f0"/><text x="631" y="318" text-anchor="middle" font-size="10" fill="#64748b">I4·T1</text>
+<rect x="654" y="292" width="42" height="42" fill="#f1f5f9" opacity="1" stroke="#e2e8f0"/><text x="675" y="318" text-anchor="middle" font-size="10" fill="#64748b">I4·T2</text>
+<rect x="698" y="292" width="42" height="42" fill="#f1f5f9" opacity="1" stroke="#e2e8f0"/><text x="719" y="318" text-anchor="middle" font-size="10" fill="#64748b">I4·T3</text>
+<rect x="742" y="292" width="42" height="42" fill="#16a34a" opacity="0.85" stroke="#e2e8f0"/><text x="763" y="318" text-anchor="middle" font-size="10" fill="#ffffff">I4·T4</text>
+<text x="720" y="355" text-anchor="middle" font-size="12" fill="#475569">diaqonal: uyğun cütlər (oxşarlıq ↑), qalanları: mənfi cütlər (↓)</text>
+</svg>

@@ -13,6 +13,17 @@ import { chapter05Module } from "./chapters/05-decision-trees";
 import { chapter06Module } from "./chapters/06-ensemble-learning";
 import { chapter07Module } from "./chapters/07-dimensionality-reduction";
 import { chapter08Module } from "./chapters/08-unsupervised-learning";
+import { chapter09Module } from "./chapters/09-intro-to-neural-networks";
+import { chapter10Module } from "./chapters/10-neural-networks-with-pytorch";
+import { chapter11Module } from "./chapters/11-training-deep-networks";
+import { chapter12Module } from "./chapters/12-computer-vision-cnn";
+import { chapter13Module } from "./chapters/13-sequences-rnn-cnn";
+import { chapter14Module } from "./chapters/14-nlp-rnn-attention";
+import { chapter15Module } from "./chapters/15-transformers-nlp";
+import { chapter16Module } from "./chapters/16-vision-multimodal-transformers";
+import { chapter17Module } from "./chapters/17-speeding-up-transformers";
+import { chapter18Module } from "./chapters/18-autoencoders-gans-diffusion";
+import { chapter19Module } from "./chapters/19-reinforcement-learning";
 import { plannedChapters } from "./chapters/planned";
 import { course } from "./course";
 import { datasets } from "./datasets";
@@ -21,7 +32,7 @@ import { glossary } from "./glossary";
 import { resources } from "./resources";
 import type { ChapterModule } from "./types";
 
-const authoredChapters: ChapterModule[] = [chapter01Module, chapter02Module, chapter03Module, chapter04Module, chapter05Module, chapter06Module, chapter07Module, chapter08Module];
+const authoredChapters: ChapterModule[] = [chapter01Module, chapter02Module, chapter03Module, chapter04Module, chapter05Module, chapter06Module, chapter07Module, chapter08Module, chapter09Module, chapter10Module, chapter11Module, chapter12Module, chapter13Module, chapter14Module, chapter15Module, chapter16Module, chapter17Module, chapter18Module, chapter19Module];
 
 const authoredIds = new Set(authoredChapters.map((m) => m.chapter.id));
 

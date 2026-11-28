@@ -1,0 +1,67 @@
+<Section id="approximation">
+
+Buzlu göldə Q-cədvəli $16 \times 4 = 64$ ədəd idi. Bəs vəziyyət kəsilməzdirsə (CartPole-un 4 ədədi) və ya nəhəngdirsə (Atari ekranı: $210 \times 160$ piksel)? Cədvəl qeyri-mümkündür. Üstəlik, agent heç vaxt eyni vəziyyəti iki dəfə görməyə bilər — ümumiləşdirmə lazımdır.
+
+Həll: Q-funksiyasını parametrləri $\theta$ olan neyron şəbəkə ilə yaxınlaşdırmaq, $Q_\theta(s, a)$. Şəbəkə vəziyyəti alır və **hər hərəkət üçün bir Q-dəyər** qaytarır. Belə ki, ən yaxşı hərəkəti bir irəli keçidlə seçmək olur.
+
+2013–2015-ci illərdə DeepMind <Term id="deep-q-network" full /> ilə 49 Atari oyununu yalnız ekran piksellərindən və hesabdan öyrəndi. Bir çox oyunda insan səviyyəsinə çatdı. Bu, dərin gücləndirməli öyrənmə dövrünün başlanğıcı oldu.
+
+</Section>
+
+<Section id="dqn">
+
+Sadəlövh yanaşma — Q-öyrənmə yeniləməsini reqressiya itkisi kimi yazmaq:
+
+$$
+\mathcal{L}(\theta) = \Big(\underbrace{r + \gamma \max_{a'} Q_{\theta^-}(s', a')}_{y} - Q_\theta(s, a)\Big)^2
+$$
+
+Lakin birbaşa tətbiqdə təlim çox qeyri-sabitdir. İki səbəb və iki həll var:
+
+1. **Ardıcıl nümunələr güclü korrelyasiyalıdır.** Qonşu kadrlar demək olar ki, eynidir. Həll — <Term id="replay-buffer" full />: keçidlər $(s, a, r, s', \text{done})$ böyük buferdə saxlanır, təlim isə buferdən **təsadüfi** mini-paketlərlə aparılır. Əlavə üstünlük: hər təcrübə dəfələrlə istifadə olunur.
+2. **Hədəf hər addımda dəyişir.** Hədəf $y$ eyni şəbəkə ilə hesablansa, şəbəkə “öz quyruğunu qovur”. Həll — <Term id="target-network" full /> $Q_{\theta^-}$: əsas şəbəkənin surəti, yalnız hər $N$ addımda bir yenilənir. Alternativ olaraq yumşaq yeniləmə də istifadə olunur.
+
+Digər praktik detallar:
+
+- **Huber itkisi** — böyük TD xətalarına həssaslığı azaldır;
+- qradiyentin kəsilməsi;
+- $\varepsilon$-un tədricən azaldılması;
+- vaxt limitinə görə kəsilmə (`truncated`) terminal vəziyyət sayılmır, çünki orada “gələcək” var.
+
+</Section>
+
+<Section id="variants">
+
+DQN-in bir çox təkmilləşdirməsi var:
+
+| Variant | İdeya |
+|---|---|
+| **<Term id="double-dqn" full />** | $\max$ həm seçir, həm qiymətləndirir. Küylü təxminlərdə bu, Q-dəyərləri sistematik **şişirdir**. Hərəkət əsas şəbəkə ilə seçilir, hədəf şəbəkə ilə qiymətləndirilir. |
+| **Prioritetli təkrar** | TD xətası böyük olan (“təəccüblü”) keçidlər buferdən daha tez-tez seçilir. |
+| **Dueling DQN** | Şəbəkə ayrıca $V(s)$ və hərəkətlərin üstünlüklərini $A(s, a)$ qiymətləndirir: $Q = V + A - \text{mean}(A)$. |
+| **Rainbow** (2017) | Yuxarıdakıların və daha bir neçə ideyanın birləşməsi. |
+
+Dəyərə əsaslanan üsulların məhdudiyyəti: $\arg\max_a$ yalnız **diskret** hərəkətlər üçün asandır. Robotun oynaqlarının fırlanma bucağı kimi kəsilməz hərəkətlər üçün aktyor–tənqidçi üsulları (DDPG, TD3, SAC) istifadə olunur.
+
+</Section>
+
+<Section id="python">
+
+DQN CartPole-da: iki gizli qatlı (64 neyron) Q-şəbəkə, 20 000 keçidlik bufer, hər 500 addımda hədəf şəbəkənin yenilənməsi, $\varepsilon$ ilk 10 000 addımda 1-dən 0.05-ə xətti azalır. Cəmi 25 000 addım.
+
+<PythonExample id="ch19.code.dqn" />
+
+- $\varepsilon$ 0.05-ə düşəndə (10 000 addım) son 10 epizodun orta uzunluğu 192-yə çatır. Sonra isə **geriləyir**: 103 → 129 → 103. Öyrədilmiş acgöz Q-şəbəkə 50 yeni epizodda orta hesabla 115 addım dayanır (minimum 101).
+- Bu, DQN-in tanınmış zəif cəhətidir: təlim qeyri-sabitdir, öyrənilmiş bacarıq unudula bilir, nəticə hiperparametrlərə və toxuma çox həssasdır. Eyni CartPole-da sadə REINFORCE (2-ci dərs) 500-ə çatdı. Bu nəticəni gizlətmirik — RL-də belə müşahidələr adidir.
+- Başlanğıc vəziyyətin Q-qiymətləri ≈ 40-dır, nəzəri maksimum isə $1/(1-\gamma) = 100$. Bu, təxminən 50 addımlıq effektiv üfüqə uyğundur və Q-şəbəkənin hələ uzun epizodlara “inanmadığını” göstərir. Tapşırıqda Double DQN və bir neçə toxumla müqayisə edəcəksiniz.
+
+</Section>
+
+<Section id="summary">
+
+- **DQN:** Q-funksiyası neyron şəbəkədir; itki — TD hədəfi ilə proqnoz arasında (Huber) xəta.
+- **Təcrübə təkrarı** korrelyasiyanı azaldır və təcrübədən təkrar istifadə edir; **hədəf şəbəkə** hədəfi sabitləşdirir.
+- **Double DQN** Q-dəyərlərin şişirdilməsini azaldır; prioritetli təkrar, dueling və Rainbow digər təkmilləşdirmələrdir.
+- DQN siyasətdən kənardır və nümunə baxımından səmərəlidir, lakin hiperparametrlərə həssasdır və diskret hərəkətlərlə məhdudlaşır.
+
+</Section>

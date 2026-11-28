@@ -1,0 +1,86 @@
+<Section id="reuse">
+
+Böyük şəbəkəni sıfırdan öyrətmək çoxlu məlumat və hesablama tələb edir. Çox vaxt isə buna ehtiyac yoxdur: oxşar tapşırıq üçün kimsə artıq şəbəkə öyrədib. <Term id="transfer-learning" full /> həmin şəbəkənin qatlarını yeni tapşırıqda yenidən istifadə etməkdir.
+
+Niyə işləyir? Şəbəkənin **aşağı qatları** ümumi əlamətləri öyrənir: şəkillərdə kənarlar, xətlər, teksturalar; mətndə söz formaları. Bu əlamətlər bir çox tapşırıq üçün faydalıdır. **Yuxarı qatlar** isə konkret tapşırığa daha çox ixtisaslaşır. Tipik resept belədir:
+
+1. Öyrədilmiş modelin çıxış qatını atın, çünki yeni tapşırığın sinifləri fərqlidir.
+2. Qalan qatları **dondurun**: onların çəkiləri dəyişməsin.
+3. Yeni çıxış qatını öyrədin.
+4. Lazım gələrsə, yuxarı qatları (və ya hamısını) açıb **kiçik öyrənmə sürəti ilə** davam edin. Bu, <Term id="fine-tuning" full />dir.
+
+Yeni tapşırığın məlumatı nə qədər azdırsa, bir o qədər çox qat dondurulur. Tapşırıqlar nə qədər fərqlidirsə, bir o qədər az qat köçürülür, yəni yalnız ən aşağı və ən ümumi qatlar.
+
+</Section>
+
+<Section id="pytorch">
+
+```python
+import copy
+reuse = nn.Sequential(copy.deepcopy(model_a[0]),   # A modelinin gizli qatları
+                      nn.Linear(50, 2))             # B üçün yeni çıxış qatı
+
+for p in reuse[0].parameters():
+    p.requires_grad = False                         # dondurmaq
+optimizer = torch.optim.Adam(reuse[1].parameters(), lr=1e-3)
+# ... yeni çıxış qatını öyrədirik ...
+
+for p in reuse[0].parameters():
+    p.requires_grad = True                          # açmaq
+optimizer = torch.optim.Adam(reuse.parameters(), lr=1e-4)   # kiçik η ilə incə tənzimləmə
+```
+
+İki detal:
+
+- `copy.deepcopy` vacibdir. Onsuz A modeli də dəyişəcək, çünki qatlar bölüşdürülür.
+- Dondurulmuş qatda BatchNorm varsa, onun hərəkətli statistikası `model.train()` rejimində yenə də yenilənir. Bunun qarşısını almaq üçün həmin qatları `.eval()` rejiminə keçirin.
+
+Real layihələrdə model adətən hazır kitabxanadan gəlir. Məsələn, TorchVision-un ImageNet-də öyrədilmiş modelləri (Fəsil 12) və ya Hugging Face modelləri (Fəsil 14–15).
+
+</Section>
+
+<Section id="pretraining">
+
+Oxşar tapşırıq üçün öyrədilmiş model yoxdursa, nə etmək olar? İki yanaşma var. Hər ikisi çoxlu **etiketsiz** məlumatdan istifadə edir:
+
+- **Nəzarətsiz öncədən öyrətmə.** Şəbəkə əvvəlcə etiketsiz məlumat üzərində girişin özünü bərpa etməyi öyrənir. Bu, *avtokodlayıcıdır* (Fəsil 18). Sonra onun aşağı qatları az etiketli tapşırıqda istifadə olunur.
+- **Köməkçi tapşırıqla öncədən öyrətmə.** Etiketləri asanlıqla yaradılan köməkçi tapşırıq qurulur. Məsələn, mətndə gizlədilmiş sözü tapmaq və ya şəklin döndərilib-döndərilmədiyini təyin etmək. Bu, <Term id="self-supervised-learning" full />dir. Bugünkü böyük dil modelləri məhz belə öyrədilir: növbəti sözü proqnozlaşdırmaq (Fəsil 15).
+
+</Section>
+
+<Section id="python">
+
+Köçürmənin həm faydasını, həm də təhlükəsini göstərən iki təcrübə aparırıq. Nəticələr 10 təsadüfi seçimin ortasıdır.
+
+<PythonExample id="ch11.code.transfer" />
+
+**1. Oxşar tapşırıq.** A modeli rəqəmləri tanıyır (10 sinif). B tapşırığı soruşur: rəqəm cütdür, yoxsa tək? B üçün cəmi 50 etiketli şəkil var.
+
+| Yanaşma | Test dəqiqliyi |
+|---|---|
+| Sıfırdan | 0.871 ± 0.035 |
+| Dondurulmuş qatlar | 0.916 ± 0.024 |
+| **+ incə tənzimləmə** | **0.924 ± 0.021** |
+
+Səhv nisbəti 12.9%-dən 7.6%-ə endi. A modelinin əlamətləri (hansı rəqəm olduğu) cüt/tək üçün tam lazım olan informasiyadır.
+
+**2. Fərqli tapşırıq.** A modeli yalnız 0–7 rəqəmlərini görüb. B isə 8 ilə 9-u ayırmalıdır (20 etiket).
+
+| Yanaşma | Test dəqiqliyi |
+|---|---|
+| **Sıfırdan** | **0.931 ± 0.041** |
+| Dondurulmuş qatlar | 0.701 ± 0.076 |
+| + incə tənzimləmə | 0.724 ± 0.081 |
+
+Bu, **mənfi köçürmədir**. A modelinin yuxarı qatları 0–7-ni ayırmağa ixtisaslaşıb və 8 ilə 9-u ayıran əlamətləri “atıb”, çünki onlar A üçün lazım deyildi. Dərs aydındır: köçürmə yalnız tapşırıqlar oxşar olduqda və ya yalnız ümumi aşağı qatlar köçürüldükdə kömək edir. Şəkillərdə konvolyusiya qatlarının əlamətləri (kənarlar, teksturalar) çox ümumidir. Köçürmə öyrənməsinin kompüter görməsində bu qədər uğurlu olmasının səbəbi budur (Fəsil 12).
+
+</Section>
+
+<Section id="summary">
+
+- **Köçürmə öyrənməsi:** öyrədilmiş şəbəkənin qatlarını götürüb dondurmaq, yeni çıxış öyrətmək, sonra kiçik η ilə **incə tənzimləmək**.
+- Az məlumat → daha çox qat dondurulur. Fərqli tapşırıq → daha az (yalnız aşağı) qat köçürülür.
+- Etiketsiz məlumatla **öncədən öyrətmə** (avtokodlayıcılar, öz-özünə nəzarətli öyrənmə) müasir böyük modellərin əsasıdır.
+- Nümunədə köçürmə oxşar tapşırıqda faydalı oldu (0.871 → 0.924), fərqli tapşırıqda isə zərər verdi (0.931 → 0.724).
+
+</Section>

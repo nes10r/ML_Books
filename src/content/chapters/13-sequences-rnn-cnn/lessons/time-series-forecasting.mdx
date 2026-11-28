@@ -1,0 +1,88 @@
+<Section id="data">
+
+Bu fəsildə platforma üçün yaradılmış sintetik zaman sırası ilə işləyirik: **Bakı metrosunun gündəlik sərnişin sayı** (2021–2024). Bu, real statistika deyil. Sıra zaman sıralarının tipik komponentlərini göstərmək üçün qurulub:
+
+<Dataset id="baku-metro-ridership" />
+
+- **Trend:** sərnişin sayı illər boyu yavaş-yavaş artır.
+- **Həftəlik <Term id="seasonality" full />:** iş günləri ~475 min, şənbə ~378 min, bazar ~298 min.
+- **İllik mövsümilik:** yayda, avqustun əvvəlində sərnişin azalır.
+- **Bayramlar:** qeyri-iş günlərində sərnişin kəskin azalır.
+- **Avtokorrelyasiyalı küy:** bugünkü sapma sabaha da təsir edir.
+
+<Term id="time-series" full /> məlumatı adi cədvəldən bir əsas cəhətlə fərqlənir: nümunələrin **sırası vacibdir** və onlar bir-birindən müstəqil deyil. Bunun iki nəticəsi var:
+
+- Məlumatı **təsadüfi bölmək olmaz**. Təlim əvvəlki dövr, validasiya və test isə sonrakı dövrlər olmalıdır. Biz təlim üçün 2021 – 2023-ün sentyabrını, validasiya üçün 2023-ün son rübünü, test üçün 2024-ü götürürük.
+- Hər hansı statistika (orta, std) **yalnız təlim dövrü** üzrə hesablanmalıdır, əks halda gələcək təlimə sızar.
+
+</Section>
+
+<Section id="baselines">
+
+Mürəkkəb modellərdən əvvəl həmişə **sadə əsas model** qurulur. <Term id="naive-forecasting" full />:
+
+- **sadəlövh:** sabah = bu gün;
+- **mövsümi sadəlövh:** sabah = bir mövsüm (burada 7 gün) əvvəlki gün;
+- **mövsümi orta:** son bir neçə həftənin eyni günlərinin ortası.
+
+Bu üsullar gülünc dərəcədə sadədir, lakin onları qabaqlamaq çox vaxt çətindir. Model sadəlövh proqnozdan yaxşı deyilsə, faydasızdır.
+
+**Metriklər:** MAE (orta mütləq xəta, Fəsil 2) şərh etmək asandır: “orta hesabla neçə min sərnişin səhv edirik”. Fərqli miqyaslı sıraları müqayisə etmək üçün MAPE (orta faiz xətası) istifadə olunur.
+
+</Section>
+
+<Section id="arma">
+
+Klassik statistik modellər ailəsi uzun illər zaman sıralarının əsas aləti olub:
+
+- **<Term id="autoregressive-model" full /> (AR).** Növbəti qiymət əvvəlki qiymətlərin xətti kombinasiyasıdır:
+
+$$
+\hat{y}_t = \sum_{i=1}^{p} \alpha_i\, y_{t-i}
+$$
+
+- **Hərəkətli orta (MA).** Növbəti qiymət əvvəlki proqnoz xətalarının kombinasiyasıdır: $\sum_{i=1}^{q} \theta_i\, \varepsilon_{t-i}$.
+- **ARMA** hər ikisini birləşdirir. Lakin sıranın **stasionar** olmasını tələb edir: orta və dispersiya zamanla dəyişməməlidir.
+- **<Term id="differencing" full />** trendi aradan qaldırır: $y_t' = y_t - y_{t-1}$. $d$ dəfə fərqləndirmə və sonra ARMA birlikdə ARIMA(p, d, q) adlanır.
+- **<Term id="arima" full />-nın mövsümi versiyası.** SARIMA(p, d, q)(P, D, Q)ₛ periodu $s$ olan mövsümi komponentlər əlavə edir. Məsələn, $D = 1$, $s = 7$ — 7 günlük fərqləndirmə: $y_t - y_{t-7}$.
+
+Hiperparametrləri seçmək üçün avtokorrelyasiya qrafikləri (ACF, PACF) və ya kiçik şəbəkə axtarışı (AIC/BIC meyarları, Fəsil 8) istifadə olunur. Python-da `statsmodels.tsa.statespace.sarimax.SARIMAX` var.
+
+</Section>
+
+<Section id="simulation">
+
+2024-cü ilin istənilən 8 həftəsinə baxın və dörd üsulun 1 gün qabağa proqnozlarını müqayisə edin. Sarı zolaqlar bayramlardır.
+
+<Demo id="forecasting-baselines" />
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch13.code.data" />
+
+<PythonExample id="ch13.code.baselines" />
+
+| Üsul (1 gün qabağa, 2024) | MAE, min sərnişin |
+|---|---|
+| Sadəlövh (dünən) | 64.42 |
+| Mövsümi sadəlövh (7 gün əvvəl) | 31.71 |
+| Son 4 həftənin ortası | 28.77 |
+| **SARIMA(1,0,1)(1,1,1)₇** | **21.89** |
+
+- Lag 7 avtokorrelyasiyası (0.73) lag 1-dən (0.34) xeyli güclüdür. Ona görə “dünənki qiymət” pis proqnozdur: bazar ertəsini bazara görə proqnozlaşdırır.
+- SARIMA ən yaxşısıdır, lakin ən böyük xətaları **bayramlardadır**: 9 may, 31 dekabr, 20 mart. Bayram həftəlik naxışa uyğun gəlmir. Onu təqvim məlumatı olmadan proqnozlaşdırmaq olmur.
+
+Növbəti dərsdə görəcəyik ki, neyron şəbəkəyə bayram əlaməti versək, xəta kəskin azalır.
+
+</Section>
+
+<Section id="summary">
+
+- Zaman sırasında nümunələrin **sırası vacibdir**: bölgü zamana görə aparılır, statistikalar yalnız təlim dövründən hesablanır.
+- Komponentlər: **trend**, **mövsümilik**, xüsusi günlər, **avtokorrelyasiyalı küy**.
+- Həmişə **sadəlövh əsas modellə** başlayın. Mövsümi sadəlövh güclü müqayisə nöqtəsidir.
+- **SARIMA** = AR + fərqləndirmə + MA + mövsümi hissə. Metro sırasında MAE 21.89-a enir.
+
+</Section>

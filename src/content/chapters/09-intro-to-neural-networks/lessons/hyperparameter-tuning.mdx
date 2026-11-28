@@ -1,0 +1,93 @@
+<Section id="layers">
+
+Neyron şəbəkələrin çevikliyi həm üstünlük, həm də problemdir. Çox sayda hiperparametri var: qatlar, neyronlar, aktivasiyalar, öyrənmə sürəti, paket ölçüsü, optimizator… Hamısını kor-koranə axtarmaq çox bahalıdır. Ona görə bir neçə praktiki qayda bilmək lazımdır.
+
+Bir gizli qatlı şəbəkə nəzəri olaraq istənilən funksiyanı yaxınlaşdıra bilir. Bəs niyə dərin şəbəkələr? Çünki **dərin şəbəkələr parametrləri daha səmərəli istifadə edir**:
+
+- Real dünyanın məlumatı ierarxikdir. Şəkildə aşağı qatlar xətləri və kənarları, orta qatlar formaları (dairə, künc), yuxarı qatlar isə obyektləri (üz, təkər) öyrənir.
+- Bu ierarxiya sayəsində dərin şəbəkə eyni funksiyanı **eksponensial dərəcədə az** neyronla ifadə edə bilər.
+- Aşağı qatların öyrəndiyi ümumi əlamətləri başqa tapşırıqda yenidən istifadə etmək olar. Bu, **köçürmə öyrənməsidir** (Fəsil 11).
+
+Praktiki qayda: sadə məsələlər üçün 1–2 gizli qatla başlayın. Overfitting başlayana qədər qat əlavə edin. Mürəkkəb məsələlərdə (şəkillər, nitq) adətən sıfırdan öyrətmək əvəzinə hazır, öncədən öyrədilmiş şəbəkə götürülür.
+
+</Section>
+
+<Section id="neurons">
+
+Giriş və çıxış neyronlarının sayını tapşırıq müəyyən edir. Gizli qatlar üçün isə iki yanaşma var:
+
+- **Piramida:** hər növbəti qat əvvəlkindən kiçikdir, məsələn 300 → 200 → 100. Bu, köhnə ənənədir.
+- **Eyni ölçülü qatlar:** bütün gizli qatlarda eyni sayda neyron. Adətən eyni dərəcədə yaxşı işləyir və tənzimlənəcək bir hiperparametr qalır.
+
+Tövsiyə olunan strategiya **“geniş şalvar” yanaşmasıdır**. Lazım olduğundan bir qədər böyük şəbəkə götürün, sonra overfitting-in qarşısını erkən dayandırma və requlyarlaşdırma ilə alın (Fəsil 11). Belə şəbəkədə informasiyanın itdiyi “darboğaz” qatları yaranmır. Kiçik qat isə itirdiyi informasiyanı sonrakı qatlarda bərpa edə bilmir.
+
+</Section>
+
+<Section id="learning-rate">
+
+<Term id="learning-rate" full /> çox vaxt **ən vacib** hiperparametrdir.
+
+- Optimal qiymət adətən itkinin dağıldığı maksimal sürətin təxminən **yarısıdır**.
+- **Yaxşı qiyməti tapmaq üçün** şəbəkəni bir neçə yüz iterasiya öyrədin. Hər iterasiyada öyrənmə sürətini çox kiçikdən (məsələn, $10^{-5}$) çox böyüyə (məsələn, 10) qədər eksponensial artırın. Sonra itkini $\eta$-nın loqarifminə görə qrafikdə göstərin. Əvvəlcə itki azalır, sonra kəskin qalxır. Yaxşı öyrənmə sürəti qalxma nöqtəsindən təxminən 10 dəfə kiçikdir.
+- Sabit öyrənmə sürətindən daha yaxşısı **cədvəldir**: təlim boyu sürəti dəyişmək (Fəsil 11).
+
+</Section>
+
+<Section id="batch-size">
+
+<Term id="batch-size" full /> həm sürətə, həm də nəticəyə təsir edir:
+
+- **Böyük paketlər** GPU-nu tam yükləyir və saniyədə daha çox nümunə emal edir. Lakin təlimin əvvəlində qeyri-sabit ola bilər və bəzən daha pis ümumiləşdirir.
+- **Kiçik paketlər** (2–32) çox vaxt daha az dövrdə daha yaxşı modellər verir.
+- Praktik qayda: öyrənmə sürətinin “isinməsi” (warmup) ilə böyük paketləri sınayın. Təlim qeyri-sabitdirsə, kiçik paketə keçin.
+- **Paket ölçüsünü dəyişdikdə öyrənmə sürətini də yenidən tənzimləyin.** Onlar bir-biri ilə sıx bağlıdır.
+
+Digər hiperparametrlər üçün qısa tövsiyələr:
+
+| Hiperparametr | Başlanğıc seçim |
+|---|---|
+| Optimizator | Adam və ya AdamW (Fəsil 11) |
+| Gizli aktivasiya | ReLU (dərin şəbəkələrdə GELU, Swish) |
+| Dövr sayı | Böyük götürün və erkən dayandırmaya güvənin |
+
+Hiperparametrləri axtarmaq üçün <Term id="randomized-search" full /> şəbəkə axtarışından adətən daha səmərəlidir. Daha ağıllı alətlər də var (Optuna, Keras Tuner, Ray Tune). Onlar perspektivsiz sınaqları erkən dayandırır və yaxşı bölgələri daha çox tədqiq edir.
+
+<Callout variant="tip">
+Öyrənmə sürəti, requlyarlaşdırma gücü kimi miqyası bilinməyən müsbət hiperparametrləri **loqarifmik** paylanmadan seçin (`loguniform`). Belə hiperparametrlər üçün 0.001 ilə 0.01 arasındakı fərq 0.1 ilə 0.11 arasındakı fərqdən daha vacibdir.
+</Callout>
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch09.code.tuning" />
+
+**Öyrənmə sürəti** (SGD, 30 dövr):
+
+| η | 0.0001 | 0.001 | 0.01 | 0.1 | 1 | 5 |
+|---|---|---|---|---|---|---|
+| Son itki | 2.440 | 2.112 | 0.825 | 0.107 | 0.007 | dağıldı |
+| Test dəqiqliyi | 0.136 | 0.229 | 0.813 | 0.962 | 0.978 | 0.164 |
+
+Çox kiçik sürətlə model 30 dövrdə demək olar ki, heç nə öyrənmir. Çox böyük sürətlə itki dağılır. Fərq 0.136 ilə 0.978 arasındadır, yəni öyrənmə sürəti modeli ya yaradır, ya da məhv edir.
+
+**Quruluş:** bu kiçik məsələdə (64 əlamət) tək geniş qat (128 neyron, 0.980) üç dar qatdan (40×3, 0.958) yaxşıdır. Dərin şəbəkələrin üstünlüyü böyük, ierarxik məlumatda (şəkillər, mətn) özünü göstərir.
+
+**Təsadüfi axtarış:** 15 namizəddən ən yaxşısı (64 neyron, kiçik paket, $\eta \approx 0.0028$) CV-də 0.979, testdə 0.980 verdi. Bu, defolt parametrlərlə alınan nəticə qədər yaxşıdır, yəni bu məsələdə defoltlar artıq yaxşıdır.
+
+Laboratoriyada da eyni təcrübələri vizual olaraq aparmaq olar:
+
+<Demo id="nn-playground" />
+
+</Section>
+
+<Section id="summary">
+
+- **Qatlar:** 1–2 ilə başlayın. Dərin şəbəkələr ierarxik məlumatda parametrləri daha səmərəli istifadə edir.
+- **Neyronlar:** “geniş şalvar” — bir qədər böyük şəbəkə, erkən dayandırma və requlyarlaşdırma.
+- **Öyrənmə sürəti** ən vacib hiperparametrdir: dağılma həddinin yarısı ətrafında seçin və eksponensial axtarışla tapın.
+- **Paket ölçüsü** öyrənmə sürəti ilə birlikdə tənzimlənməlidir. Axtarış üçün loqarifmik paylanmalarla təsadüfi axtarış istifadə edin.
+
+Fəsil 9-u tamamladınız. Bilikləri yoxlamaq üçün [yekun testi](/exercises/ch09.quiz.final) həll edin. Növbəti fəsildə eyni şəbəkələri **PyTorch** ilə quracağıq.
+
+</Section>

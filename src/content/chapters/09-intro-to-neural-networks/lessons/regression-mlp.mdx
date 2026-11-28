@@ -1,0 +1,77 @@
+<Section id="architecture">
+
+MLP reqressiya üçün də istifadə olunur. Quruluşu tapşırığa uyğunlaşdırılır:
+
+| Hiperparametr | Tipik seçim |
+|---|---|
+| Giriş neyronları | Hər əlamət üçün bir |
+| Gizli qatlar | Məsələdən asılı olaraq 1–5 |
+| Hər qatda neyron | 10–100 |
+| Gizli aktivasiya | ReLU |
+| Çıxış neyronları | Hər proqnozlaşdırılan kəmiyyət üçün bir |
+| Çıxış aktivasiyası | Yoxdur (xətti) |
+| İtki | MSE və ya Huber |
+
+Çıxış qatında aktivasiya olmaması vacibdir: proqnoz istənilən həqiqi ədəd ola bilməlidir. Bəzən çıxışa məhdudiyyət lazımdır:
+
+- **həmişə müsbət** proqnoz üçün (qiymət, say) ReLU və ya onun hamar variantı *softplus*, $\log(1 + e^z)$;
+- **müəyyən aralıq** üçün sigmoid və ya tanh, sonra miqyaslama.
+
+Bir neçə kəmiyyəti eyni anda proqnozlaşdırmaq da olar. Məsələn, obyektin şəkildəki mərkəzinin koordinatları üçün iki çıxış neyronu kifayətdir.
+
+</Section>
+
+<Section id="losses">
+
+Reqressiyada standart itki **orta kvadrat xətadır** (MSE). O, böyük xətaları kvadrata görə çox ağır cəzalandırır. Məlumatda çoxlu kənar qiymət varsa, model onlara “əyilir”.
+
+<Term id="huber-loss" full /> iki dünyanın yaxşı tərəflərini birləşdirir:
+
+$$
+L_\delta(e) = \begin{cases} \tfrac{1}{2} e^2, & \lvert e \rvert \le \delta \\ \delta \left(\lvert e \rvert - \tfrac{1}{2}\delta\right), & \lvert e \rvert \gt \delta \end{cases}
+$$
+
+Burada $e = \hat{y} - y$ xətadır.
+
+- Kiçik xətalarda itki **kvadratikdir**. MSE kimi hamardır və minimum ətrafında dəqiq yığılır.
+- Böyük xətalarda itki **xətti** artır. MAE kimi kənar qiymətlərə dözümlüdür.
+
+Scikit-Learn-in `MLPRegressor`-u yalnız MSE dəstəkləyir. PyTorch-da isə `nn.HuberLoss` hazırdır (Fəsil 10).
+
+</Section>
+
+<Section id="python">
+
+Fəsil 2-dəki **Bakı mənzilləri** məlumatı ilə işləyirik. Hədəf qiymətdir və min AZN ilə ölçülür. Hazırlıq sadədir: sahədəki yazı səhvləri düzəldilir, boşluqlar median ilə doldurulur və əlamətlər standartlaşdırılır.
+
+<PythonExample id="ch09.code.regression" />
+
+| Model | Test RMSE (min AZN) |
+|---|---|
+| Xətti reqressiya | 44.8 |
+| MLP 3×50, miqyaslamasız | 56.2 |
+| **MLP 3×50, standartlaşdırılmış** | **38.4** |
+
+- MLP xətti modeldən təxminən 14% yaxşıdır. Səbəb qeyri-xətti əlaqələrdir: məsələn, qiymətin koordinatlardan və mərtəbədən asılılığı düz xətt deyil.
+- Şəbəkədə 5 601 parametr var. Erkən dayandırma cəmi 94 dövrdən sonra təlimi saxladı (`early_stopping=True` təlim dəstinin 10%-ni validasiya üçün ayırır).
+- **Miqyaslamasız** eyni şəbəkə xətti modeldən də pis çıxır.
+
+</Section>
+
+<Section id="pitfalls">
+
+- **Miqyaslamamaq.** Bu, ən çox rast gəlinən səhvdir. Əlamətlərin miqyası fərqli olduqda (sahə ~100, koordinat ~40.4, küpça 0/1) itki səthi uzunsov olur və qradiyent enmə zəif işləyir (Fəsil 4). Həmişə `StandardScaler` istifadə edin.
+- **Hədəfi miqyaslamamaq.** Hədəfin qiymətləri çox böyükdürsə (məsələn, AZN ilə 139 800), xətalar və qradiyentlər nəhəng olur. Hədəfi də miqyaslayın: burada min AZN-ə bölmək kifayət etdi. `TransformedTargetRegressor` da istifadə etmək olar.
+- **Erkən dayandırmanı unutmaq.** Böyük şəbəkə təlim dəstini əzbərləyə bilər. Validasiya xətası artmağa başlayanda dayandırın.
+- **Bir dəfəlik nəticəyə inanmaq.** Neyron şəbəkələrin nəticəsi təsadüfi başlanğıcdan asılıdır. Mühüm müqayisələri bir neçə `random_state` ilə təkrarlayın.
+
+</Section>
+
+<Section id="summary">
+
+- Reqressiya MLP-si: **xətti çıxış**, hər hədəf üçün bir neyron, itki — **MSE** və ya **Huber**.
+- Müsbət çıxış üçün ReLU/softplus, məhdud aralıq üçün sigmoid/tanh istifadə olunur.
+- Bakı mənzillərində MLP xətti modeldən yaxşıdır: 38.4 vs 44.8 min AZN RMSE.
+- **Miqyaslama** neyron şəbəkələr üçün vacibdir: miqyaslamasız MLP-nin xətası 56.2 min AZN oldu.
+
+</Section>

@@ -24,7 +24,9 @@ describe("validateContentGraph", () => {
 
   it("flags planned chapters that contain lessons", () => {
     const g = clone();
-    const planned = g.chapters.find((c) => c.status === "planned")!;
+    // All chapters are published now, so mark one as planned to exercise the rule.
+    const planned = g.chapters.at(-1)!;
+    planned.status = "planned";
     planned.lessons.push({ ...g.chapters[0]!.lessons[0]!, id: `${planned.id}.x`, slug: "x" });
     expect(validateContentGraph(g).some((i) => i.includes("'planned'"))).toBe(true);
   });

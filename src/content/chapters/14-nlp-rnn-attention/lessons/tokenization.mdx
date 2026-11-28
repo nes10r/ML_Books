@@ -1,0 +1,90 @@
+<Section id="levels">
+
+<Term id="tokenization" full /> mətni modelin emal etdiyi vahidlərə, yəni **tokenlərə**, bölməkdir. Üç əsas səviyyə var:
+
+| Səviyyə | Üstünlük | Çatışmazlıq |
+|---|---|---|
+| **Simvollar** | Lüğət kiçikdir (~60), naməlum token yoxdur | Ardıcıllıqlar çox uzundur, model sözləri simvollardan “yığmalıdır” |
+| **Sözlər** | Ardıcıllıqlar qısadır, hər token mənalıdır | Lüğət nəhəngdir, naməlum sözlər (OOV) problemi var |
+| **Alt-sözlər** | Balans: tez-tez sözlər tək token, nadir sözlər hissələr | Tokenləşdiricini öyrətmək lazımdır |
+
+Azərbaycan dili **iltisaqi** dildir: köklərə ardıcıl şəkilçilər qoşulur, məsələn “öyrən-mə-lər-imiz-dən”. Bir kökdən yüzlərlə söz forması yarana bilər. Ona görə söz səviyyəli lüğət xüsusilə tez böyüyür və OOV problemi kəskinləşir. Bizim korpusda validasiya mətnindəki sözlərin **18.8%-i** təlim lüğətində yoxdur.
+
+<Term id="subword-tokenization" full /> bu problemi həll edir. Kök və şəkilçilər ayrı tokenlər ola bilər. Yeni söz formaları tanış hissələrdən qurulur.
+
+</Section>
+
+<Section id="bpe">
+
+Ən populyar alt-söz alqoritmlərindən biri <Term id="byte-pair-encoding" full />dır. GPT ailəsi, Llama və bir çox başqa model onu istifadə edir. Əvvəlcə məlumat sıxılması üçün yaradılıb.
+
+**Öyrənmə:**
+
+1. Hər söz simvollara bölünür. Sözün əvvəlinə xüsusi işarə qoyulur: ▁.
+2. Korpusda bütün qonşu token cütlərinin tezliyi sayılır.
+3. Ən tez-tez rast gəlinən cüt, məsələn “l” + “ə”, yeni tokenə (“lə”) birləşdirilir.
+4. Lazımi sayda birləşmə olana qədər 2–3-cü addımlar təkrarlanır.
+
+**Tətbiq:** yeni mətn simvollara bölünür və birləşmələr **öyrənildiyi sıra ilə** tətbiq olunur.
+
+Nəticədə tez-tez rast gəlinən sözlər (“öyrənmə”) tək token olur. Şəkilçilər (“lər”, “dən”, “ın”) öz tokenlərini alır. Nadir sözlər isə hissələrə bölünür. Lüğətin ölçüsü birləşmələrin sayı ilə idarə olunur. Real modellərdə bu, 30 000 – 200 000 token olur.
+
+Bayt səviyyəli BPE (GPT-2 və sonrakılar) simvollar əvəzinə **baytlardan** başlayır. İstənilən dil, emoji və ya proqram kodu kodlaşdırıla bilir, naməlum simvol olmur.
+
+</Section>
+
+<Section id="simulation">
+
+BPE-ni öz mətninizdə öyrədin. Mətni redaktə edə, birləşmələrin sayını dəyişə və yeni sözləri sınaya bilərsiniz.
+
+<Demo id="bpe-tokenizer" />
+
+</Section>
+
+<Section id="pretrained">
+
+Praktikada tokenləşdirici adətən **öncədən öyrədilmiş modellə birlikdə** gəlir. Model hansı tokenləşdirici ilə öyrədilibsə, yalnız onunla işləyir. Hugging Face ekosistemində:
+
+```python
+# pip install transformers  (ilk dəfə modelin tokenləşdiricisi internetdən yüklənir)
+from transformers import AutoTokenizer
+
+tok = AutoTokenizer.from_pretrained("bert-base-multilingual-cased")
+enc = tok("Modellərin öyrənməsi", return_tensors="pt")
+enc.input_ids                     # token indeksləri
+tok.convert_ids_to_tokens(enc.input_ids[0])
+```
+
+Əsas alqoritmlər:
+
+- **BPE** — GPT ailəsi, Llama, Mistral;
+- **WordPiece** — BERT. BPE-yə bənzəyir, lakin birləşməni ehtimal artımına görə seçir;
+- **Unigram LM** — SentencePiece. Böyük lüğətlə başlayır və ən az faydalı tokenləri atır. Dildən asılı olmadan xam mətnlə işləyir.
+
+Öz tokenləşdiricinizi öyrətmək üçün `tokenizers` kitabxanası çox sürətlidir. Bu, xüsusi sahə mətnləri, məsələn tibbi və ya hüquqi mətnlər üçün faydalıdır.
+
+<Callout variant="warning">
+Çoxdilli tokenləşdiricilər çox vaxt ingilis dilinə “köklənmiş” olur. Azərbaycan dilində eyni məzmunlu mətn ingilis dilindəkindən **daha çox tokenə** bölünə bilər. Bu, həm xərci (API-lər tokenə görə ödəniş alır), həm də kontekst pəncərəsinin effektiv uzunluğunu dəyişir.
+</Callout>
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch14.code.tok" />
+
+- Ən birinci birləşmələr Azərbaycan dilinin tez-tez rast gəlinən hissələridir: “lə”, “la”, “in”, “ir”, söz əvvəlində “m”, “b”, “s”…
+- 600 birləşmədən sonra “öyrənmə” **tək token** olur. “modellərin” isə kök və şəkilçiyə bölünür: “▁model” + “lərin”.
+- Korpusda olmayan “transformerlərdən” sözü də kodlaşdırılır. Kök tanış deyil və hissələrə bölünür, şəkilçilər isə (“lər”, “dən”) tanınır.
+- BPE ardıcıllığı simvollara nisbətən **2.7 dəfə qısaldır**. Lüğət isə 44-dən 644 tokenə böyüyür.
+
+</Section>
+
+<Section id="summary">
+
+- **Simvollar:** kiçik lüğət, uzun ardıcıllıqlar. **Sözlər:** qısa ardıcıllıqlar, lakin OOV problemi var. Bizim korpusda bu pay 18.8% idi.
+- **BPE:** ən tez-tez rast gəlinən qonşu cütləri ardıcıl birləşdirir. Lüğət idarə olunur və naməlum söz problemi yoxdur.
+- Öncədən öyrədilmiş model **öz tokenləşdiricisi** ilə istifadə olunur (`AutoTokenizer`).
+- İltisaqi dillərdə alt-söz tokenləşdirməsi xüsusilə faydalıdır.
+
+</Section>

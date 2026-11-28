@@ -75,4 +75,24 @@ export const datasets: z.input<typeof datasetSchema>[] = [
       { name: "multi_pred", type: "integer", description: "StandardScaler + SGDClassifier (10 sinif) proqnozu" },
     ],
   },
+  {
+    id: "baku-metro-ridership",
+    title: "Bakı metrosu: gündəlik sərnişinlər",
+    description:
+      "2021–2024-cü illər üzrə 1 461 gün: gündəlik sərnişin sayı (min nəfər), bayram günü əlaməti və havanın temperaturu. Trend, həftəlik və illik mövsümilik, bayramlar və avtokorrelyasiyalı küy ehtiva edir.",
+    file: "/data/baku-metro-ridership.csv",
+    format: "csv",
+    rows: 1461,
+    license: "CC BY 4.0",
+    provenance:
+      "Platforma üçün sintetik yaradılıb; real metro statistikasından götürülməyib. Zaman sıralarının tipik komponentlərini nümayiş etdirmək üçün qurulub.",
+    generator: "scripts/generate_metro_ridership.py",
+    chapterIds: ["ch13"],
+    columns: [
+      { name: "tarix", type: "id", description: "Gün (YYYY-MM-DD)" },
+      { name: "sernisin", type: "target", description: "Gündəlik sərnişin sayı — proqnozlaşdırılan hədəf", unit: "min nəfər" },
+      { name: "bayram", type: "binary", description: "Bayram (qeyri-iş) günü: 1, əks halda 0" },
+      { name: "temperatur", type: "numeric", description: "Günün orta temperaturu", unit: "°C" },
+    ],
+  },
 ];

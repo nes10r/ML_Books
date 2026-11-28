@@ -1,0 +1,101 @@
+<Section id="why-pytorch">
+
+Fəsil 9-da şəbəkələri Scikit-Learn ilə qurduq. Bu, sürətli başlanğıc üçün yaxşıdır, lakin Scikit-Learn-in imkanları məhduddur: GPU yoxdur, qeyri-standart arxitektura yazmaq olmur, təlim dövrünə nəzarət azdır. Ciddi dərin öyrənmə üçün xüsusi kitabxana lazımdır.
+
+<Term id="pytorch" full /> bu gün tədqiqatda və sənayedə ən geniş yayılmış dərin öyrənmə kitabxanasıdır. 2016-cı ildə Meta-nın süni intellekt laboratoriyasında yaradılıb. Hazırda müstəqil PyTorch Foundation tərəfindən idarə olunur. Üstünlükləri bunlardır:
+
+- **Python-a təbii uyğunluq.** Model adi Python kodudur, `if`, `for` və `print` sərbəst işlədilir.
+- **Dinamik hesablama qrafı.** Qraf hər irəli keçiddə yenidən qurulur, ona görə debug etmək asandır.
+- **GPU sürətləndirilməsi** cəmi bir sətirlə: `.to("cuda")`.
+- **Nəhəng ekosistem:** TorchVision, Hugging Face Transformers, PyTorch Lightning və s.
+
+</Section>
+
+<Section id="tensors">
+
+PyTorch-un əsas məlumat strukturu <Term id="tensor" full />dur: çoxölçülü ədədlər massivi. Skalyar 0 ölçülü, vektor 1 ölçülü, matris 2 ölçülü tensordur. Şəkil paketi isə 4 ölçülü tensordur: (nümunə, kanal, hündürlük, en). API NumPy-a çox oxşayır:
+
+```python
+import torch
+X = torch.tensor([[1.0, 4.0, 7.0], [2.0, 3.0, 6.0]])
+X.shape        # torch.Size([2, 3])
+X.dtype        # torch.float32
+X[:, 1]        # ikinci sütun
+X @ X.T        # matris hasili
+X.mean(dim=0)  # sütun ortaları
+```
+
+Vacib detallar:
+
+- **Tiplər.** Standart kəsr tipi `float32`-dir (NumPy-da `float64`). Neyron şəbəkələr üçün `float32` kifayət qədər dəqiqdir, iki dəfə az yaddaş tutur və GPU-da xeyli sürətlidir. NumPy-dan gələn məlumatı `.float()` ilə çevirin.
+- **NumPy ilə əlaqə.** `torch.from_numpy(a)` və `t.numpy()` surət çıxarmır, yaddaşı bölüşür. Birini dəyişsəniz, digəri də dəyişir. `torch.tensor(a)` isə həmişə surət yaradır.
+- **Yerində (in-place) əməliyyatlar** alt xətt ilə bitir: `x.add_(1)`, `w.zero_()`. Onlar yaddaşa qənaət edir, lakin autograd ilə ehtiyatla işlədilməlidir.
+
+</Section>
+
+<Section id="broadcasting">
+
+Formaları fərqli olan tensorlar üzərində əməliyyat aparmaq olar. Buna <Term id="broadcasting" full /> deyilir. Qayda belədir:
+
+1. Formalar **sağdan** müqayisə olunur.
+2. İki ölçü **bərabərdirsə** və ya onlardan **biri 1-dirsə**, uyğundur.
+3. Çatışmayan ölçülər soldan 1 kimi qəbul olunur.
+4. Ölçüsü 1 olan ox digər tensorun ölçüsünə “uzadılır”. Yaddaşda surət çıxarılmır.
+
+Nümunələr:
+
+| A | B | Nəticə |
+|---|---|---|
+| (2, 3) | (3,) | (2, 3) — vektor hər sətrə əlavə olunur |
+| (2, 3) | (2, 1) | (2, 3) — sütun hər sütuna əlavə olunur |
+| (4, 1) | (1, 5) | (4, 5) — hər ikisi uzadılır |
+| (2, 3) | (2,) | **xəta**: son ölçülər 3 və 2 |
+
+Yayımlama çox güclüdür. Məsələn, standartlaşdırma tək sətirdə yazılır: `(X - X.mean(dim=0)) / X.std(dim=0)`. Lakin səssiz səhvlərə də yol aça bilər: (N,) və (N, 1) formalarını toplasanız, xəta yox, (N, N) matris alırsınız. Reqressiyada bu tələyə tez-tez düşülür, ona görə hədəfi həmişə `reshape(-1, 1)` ilə sütun edin.
+
+</Section>
+
+<Section id="simulation">
+
+<Demo id="tensor-broadcasting" />
+
+</Section>
+
+<Section id="hardware">
+
+Neyron şəbəkələrin hesablamaları əsasən böyük matris hasillərindən ibarətdir. Bu iş minlərlə sadə nüvəsi olan **GPU**-lar üçün idealdır. PyTorch fərqli sürətləndiriciləri dəstəkləyir:
+
+- `cuda` — NVIDIA GPU-ları;
+- `mps` — Apple Silicon çipləri;
+- və digərləri (AMD ROCm, Intel XPU, Google TPU üçün ayrıca paketlər).
+
+Kodu cihazdan asılı olmayan formada yazmaq tövsiyə olunur:
+
+```python
+device = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
+model = model.to(device)
+X_batch = X_batch.to(device)
+```
+
+Əməliyyatın bütün tensorları **eyni cihazda** olmalıdır, əks halda xəta yaranır. Məlumatı GPU-ya köçürmək bahalıdır. Ona görə bunu mini-paket səviyyəsində edin və köçürmələrin sayını minimuma endirin. GPU yoxdursa, Google Colab və ya Kaggle pulsuz GPU təqdim edir. Bu fəslin bütün nümunələri isə CPU-da da bir neçə saniyəyə işləyir.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch10.code.tensors" />
+
+- (2, 3) + (2,) əməliyyatı xəta verdi. Hər sətirdən öz ortasını çıxmaq üçün `keepdim=True` ilə (2, 1) formasından istifadə etdik.
+- Tam ədədli tensora 0.5 əlavə olunduqda tip avtomatik `float32` olur.
+- `from_numpy` ilə yaradılmış tensor NumPy massivi dəyişəndə dəyişdi, çünki yaddaşı bölüşürlər. Onun tipi `float64`-dür.
+
+</Section>
+
+<Section id="summary">
+
+- **Tensor** çoxölçülü massivdir. Standart tip `float32`-dir və GPU-da işləyə bilir.
+- **Yayımlama:** formalar sağdan müqayisə olunur. Ölçülər ya bərabər olmalıdır, ya da biri 1 olmalıdır.
+- `from_numpy` yaddaşı bölüşür, `torch.tensor` surət çıxarır.
+- Model və məlumat **eyni cihazda** olmalıdır: `.to(device)`.
+
+</Section>

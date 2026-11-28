@@ -1,0 +1,94 @@
+<Section id="nmt">
+
+Tərcümə, xülasə, sual-cavab kimi tapşırıqlarda həm giriş, həm də çıxış ardıcıllıqdır. Üstəlik, onların uzunluqları fərqlidir. 2014-cü ildə İlya Sutskever və həmkarları sadə, lakin güclü həll təklif etdilər: <Term id="encoder-decoder" full /> arxitekturası.
+
+- **Kodlayıcı** (RNN) giriş cümləsini oxuyur. Onun son gizli vəziyyəti bütün cümlənin “xülasəsidir”.
+- **Dekodlayıcı** (başqa RNN) bu vəziyyətdən başlayır və çıxış cümləsini **token-token** yaradır. Hər addımda əvvəlki tokeni giriş kimi alır. Xüsusi ⟨sos⟩ tokeni ilə başlayır və ⟨eos⟩ tokeni yaradanda dayanır.
+
+Real tərcümə məlumat dəstləri böyükdür və təlim saatlarla çəkir. Biz isə bütün ideyaları kiçik, lakin əsl “tərcümə” tapşırığında göstəririk. Sözlə yazılmış tarixləri ISO formatına çeviririk:
+
+> “on beş mart iki min iyirmi dörd” → **2024-03-15**
+
+Bu tapşırıq düşündüyünüzdən çətindir:
+
+- “iyirmi dörd” iki sözdür, lakin bir ədəddir;
+- “min doqquz yüz əlli yeddi” çevrilərkən rəqəmlərin sırası sözlərin sırasından fərqlənir: ili cümlənin sonundan götürüb **əvvələ** yazmaq lazımdır;
+- ay adı rəqəmə çevrilməlidir.
+
+Model bütün bunları heç bir qayda olmadan, 12 000 nümunədən öyrənməlidir. Simvol səviyyəsində işləyirik.
+
+<Media id="ch14.media.encoder-decoder-attention" />
+
+</Section>
+
+<Section id="teacher-forcing">
+
+Dekodlayıcı necə öyrədilir? Proqnoz zamanı hər addımda öz əvvəlki çıxışını alır. Təlimin əvvəlində isə çıxışlar təsadüfidir. Səhv tokenlə davam edən dekodlayıcı ondan sonrakı hər şeyi səhv öyrənər. Ona görə təlimdə <Term id="teacher-forcing" full /> istifadə olunur: dekodlayıcıya **həqiqi** əvvəlki token verilir.
+
+```python
+# hədəf: ⟨sos⟩ 2 0 2 4 - 0 3 - 1 5 ⟨eos⟩
+tgt_in  = tgt[:, :-1]    # dekodlayıcının girişi:  ⟨sos⟩ 2 0 2 4 - 0 3 - 1 5
+tgt_out = tgt[:, 1:]     # proqnozlaşdırılan:       2 0 2 4 - 0 3 - 1 5 ⟨eos⟩
+logits = model(src, lengths, tgt_in)
+loss = F.cross_entropy(logits.reshape(-1, V), tgt_out.reshape(-1), ignore_index=PAD)
+```
+
+Bu yanaşmanın üstünlükləri:
+
+- bütün addımlar **paralel** hesablanır, çünki hədəf əvvəlcədən məlumdur;
+- təlim sürətli və sabitdir.
+
+Qiyməti də var: model təlimdə heç vaxt öz səhvləri ilə qarşılaşmır. Proqnozda isə bir səhv sonrakı addımlara təsir edə bilər. Buna *ifşa qərəzi* (exposure bias) deyilir.
+
+</Section>
+
+<Section id="decoding">
+
+Proqnoz zamanı hər addımda növbəti tokeni necə seçmək lazımdır?
+
+**<Term id="greedy-decoding" full />** hər addımda ən ehtimallı tokeni seçir. Sadə və sürətlidir. Lakin yerli ən yaxşı seçim bütövlükdə ən yaxşı nəticəyə aparmaya bilər: ilk addımda bir az ehtimallı, lakin sonra çox ehtimallı davamı olan variant itir.
+
+**<Term id="beam-search" full />** hər addımda ən yaxşı **k** qismən ardıcıllığı saxlayır. k ədəd “şüa” var:
+
+1. Hər şüa bütün mümkün növbəti tokenlərlə genişləndirilir.
+2. Bütün namizədlər **ümumi** log-ehtimala görə sıralanır, yəni addımların log-ehtimallarının cəmi ilə.
+3. Ən yaxşı k namizəd saxlanılır.
+4. Bütün şüalar ⟨eos⟩ ilə bitənə qədər davam edilir.
+
+k = 1 acgöz dekodlamadır. Tərcümədə adətən k = 4–10 götürülür. Şüa axtarışı uzun çıxışlara qarşı ədalətsizdir, çünki hər əlavə token log-ehtimalı azaldır. Ona görə tez-tez uzunluğa görə normallaşdırma tətbiq olunur.
+
+Mətn **yaratmaq** tapşırıqlarında (yaradıcı yazı, çatbotlar) şüa axtarışı çox vaxt darıxdırıcı, təkrarçı mətn verir. Orada temperatur, top-k və top-p ilə nümunə götürmə üstünlük təşkil edir (Fəsil 15). Dəqiq tək cavablı tapşırıqlarda isə (tərcümə, tarix çevirmə) şüa axtarışı faydalıdır.
+
+</Section>
+
+<Section id="simulation">
+
+Kiçik dil modeli üzərində acgöz dekodlama ilə şüa axtarışını müqayisə edin.
+
+<Demo id="beam-search" />
+
+Acgöz dekodlama “gözəl” ilə başlayır (0.5). Lakin ondan sonra ehtimallar üç yerə bölünür və ən yaxşı bütöv cümlənin ehtimalı cəmi 0.102 olur. Eni 2 olan şüa ilk addımda “küləkli”-ni (0.4) də saxlayır və 0.288 ehtimallı cümləni tapır.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch14.code.dates" />
+
+<PythonExample id="ch14.code.seq2seq" />
+
+- Diqqətsiz kodlayıcı–dekodlayıcı (128 min parametr) test tarixlərinin yalnız **36.2%**-ni tamamilə düzgün çevirdi.
+- Səhvlərə baxın: “iyirmi dörd mart … doxsan altı” → **1996-03-28**. İl və ay düzgündür, gün isə səhvdir. Günün məlumatı cümlənin **əvvəlində** idi və bütün cümlə tək vektordan keçəndə itdi.
+- Şüa axtarışı bu modelə kömək etmədi: hər iki üsulda 0.357. Model öz proqnozlarına əmindir, sadəcə səhv edir. Şüa axtarışı əmin olmayan seçimlər arasında axtarışı yaxşılaşdırır, modelin bilmədiyini isə “düzəldə” bilməz.
+- Model **2.2 dəfə böyüdüləndə** (285 min parametr) nəticə 95.4%-ə qalxır. Tutum çatmırmış. Növbəti dərsdə diqqət mexanizmi ilə daha az parametrlə 100% alacağıq.
+
+</Section>
+
+<Section id="summary">
+
+- **Kodlayıcı–dekodlayıcı:** kodlayıcı girişi vektora sıxır, dekodlayıcı ondan çıxışı token-token yaradır.
+- **Müəllim məcburiyyəti:** təlimdə dekodlayıcıya həqiqi əvvəlki token verilir. Təlim paralel və sabit olur.
+- **Acgöz dekodlama** yerli ən yaxşı seçimi edir. **Şüa axtarışı** ən yaxşı k qismən ardıcıllığı saxlayır.
+- Diqqətsiz kiçik model tarixlərin yalnız 36%-ni düzgün çevirdi: tək vektor bütün cümləni saxlamaq üçün darboğazdır.
+
+</Section>

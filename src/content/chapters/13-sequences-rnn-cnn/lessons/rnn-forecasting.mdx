@@ -1,0 +1,95 @@
+<Section id="preparing">
+
+Neyron şəbəkə üçün zaman sırasını **pəncərələrə** bölürük: hər nümunə ardıcıl $T$ gündən (giriş) və növbəti gündən (hədəf) ibarətdir.
+
+```python
+def windows(values, seq_len, horizon=1, start=0, stop=None):
+    X, Y = [], []
+    for t in range(max(seq_len, start), stop):
+        X.append(values[t - seq_len:t])          # son seq_len gün
+        Y.append(values[t:t + horizon, 0])       # növbəti gün(lər)
+    return torch.stack(X), torch.stack(Y)
+```
+
+Vacib detallar:
+
+- **Sızmanın qarşısını almaq.** Hədəf günü validasiya dövründədirsə, nümunə validasiyaya aiddir. Pəncərənin girişi əvvəlki dövrə düşə bilər, bu normaldır. Bunu `start` və `stop` parametrləri idarə edir.
+- **Standartlaşdırma.** Sərnişin sayı ~430-dur. Onu təlim dövrünün ortası və std-si ilə standartlaşdırırıq. Metriki hesablayanda xətanı geri miqyaslayırıq (`* std`).
+- **Forma.** RNN üçün giriş `(N, T, F)` formasındadır: nümunə, zaman addımları, əlamətlər. Tək sıra üçün $F = 1$.
+- **Pəncərənin uzunluğu** hiperparametrdir. Həftəlik mövsümilik üçün ən azı bir neçə həftə lazımdır. Biz 28 gün götürürük.
+
+Erkən dayandırma ilə təlim: hər dövrdən sonra validasiya xətası ölçülür, ən yaxşı çəkilər saxlanılır və 10 dövr yaxşılaşma olmasa, təlim dayanır.
+
+</Section>
+
+<Section id="models">
+
+**Xətti model.** Ən sadə neyron şəbəkə: 28 girişin çəkili cəmi, yəni `nn.Linear(28, 1)`. Bu, əslində AR(28) modelidir.
+
+**Sadə RNN.** Əvvəlcə hədsiz sadə versiyaya baxaq: bir rekurrent neyron və başlıq yoxdur. Onun iki problemi var:
+
+1. Bütün yaddaş tək bir ədəddir.
+2. Çıxış tanh-dan keçir və −1…1 aralığındadır.
+
+Ona görə RNN-in çıxışını **tam bağlı başlığa** veririk:
+
+```python
+class RNNForecaster(nn.Module):
+    def __init__(self, n_features=1, hidden=32, layers=1):
+        super().__init__()
+        self.rnn = nn.RNN(n_features, hidden, num_layers=layers, batch_first=True)
+        self.head = nn.Linear(hidden, 1)
+
+    def forward(self, X):
+        out, _ = self.rnn(X)
+        return self.head(out[:, -1])        # son addımın çıxışı → proqnoz
+```
+
+**Dərin RNN.** `num_layers=2`. Aşağı qat bütün addımların çıxışlarını yuxarı qata ötürür, ona görə daha mürəkkəb zaman naxışları öyrənilə bilir.
+
+</Section>
+
+<Section id="multivariate">
+
+Çox vaxt proqnozlaşdırılan sıranın özündən başqa faydalı məlumat da var. **Çoxdəyişənli** modeldə hər zaman addımı bir neçə əlamətdən ibarətdir: $F \gt 1$.
+
+Bizim halda əlamətlər bunlardır:
+
+- sərnişin sayı;
+- həmin günün bayram olub-olmaması;
+- temperatur;
+- **sabahkı bayram** əlaməti.
+
+Sonuncu xüsusilə vacibdir. Bu, **əvvəlcədən məlum gələcək əlamətdir**: bayramlar təqvimdən illər əvvəl bilinir. Belə əlamətlərdən istifadə etmək sızma deyil, tam qanunidir. Hava proqnozu, planlaşdırılmış aksiyalar, məktəb tətilləri də belə əlamətlərdir. Real müşahidə olunan gələcək temperaturu isə əvvəlcədən bilmirik. Onu yalnız proqnoz kimi istifadə etmək olar.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch13.code.rnn" />
+
+| Model (1 gün qabağa, 2024) | MAE | Parametr |
+|---|---|---|
+| Mövsümi sadəlövh | 31.71 | — |
+| SARIMA | 21.89 | — |
+| Xətti model (28 → 1) | 25.63 | 29 |
+| 1 neyronlu RNN | 59.53 | 4 |
+| RNN (32) + Linear | 23.64 | 1 153 |
+| Dərin RNN (2 × 32) | 22.21 | 3 265 |
+| **Çoxdəyişənli RNN** | **12.10** | — |
+
+- Bir neyronlu RNN mövsümi sadəlövh proqnozdan **iki dəfə pisdir**. Kifayət qədər yaddaş və çıxış başlığı vacibdir.
+- 29 parametrli xətti model artıq mövsümi sadəlövhdən yaxşıdır.
+- Univariate RNN-lər SARIMA səviyyəsinə yaxınlaşır: dərin RNN 22.21, SARIMA 21.89. Sadə, dəqiq strukturlu sırada klassik model çox güclüdür.
+- **Çoxdəyişənli RNN** xətanı demək olar ki, iki dəfə azaldır: 12.10. Bayram əlamətləri ən böyük xətaların mənbəyini aradan qaldırdı. Məlumat model seçimindən daha vacib ola bilər.
+
+</Section>
+
+<Section id="summary">
+
+- Sıra **pəncərələrə** bölünür: $T$ gün giriş, növbəti gün hədəf. Bölgü zamana görə aparılır, standartlaşdırma təlim statistikası ilə edilir.
+- **Sadə RNN-ə** kifayət qədər neyron və **tam bağlı başlıq** lazımdır. Dərin RNN bir az daha yaxşıdır.
+- Univariate RNN-lər SARIMA ilə müqayisə oluna bilir, lakin onu mütləq üstələmir.
+- **Əvvəlcədən məlum gələcək əlamətlər** (bayramlar) nəticəni ən çox yaxşılaşdırdı: MAE 22.21 → 12.10.
+
+</Section>

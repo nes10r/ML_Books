@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" font-family="Inter, system-ui, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Diqqət mexanizmli kodlayıcı–dekodlayıcı</title>
+<desc id="d">Kodlayıcı hər giriş sözü üçün çıxış vektoru saxlayır; dekodlayıcı hər addımda bütün kodlayıcı çıxışlarına diqqət çəkiləri hesablayır və kontekst vektoru ilə növbəti simvolu proqnozlaşdırır.</desc>
+<rect width="960" height="420" rx="20" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker></defs>
+<text x="260" y="40" text-anchor="middle" font-size="15" font-weight="700" fill="#4f46e5">Kodlayıcı (ikitərəfli GRU)</text>
+<rect x="38" y="250" width="64" height="40" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/><text x="70" y="275" text-anchor="middle" font-size="12" fill="#4f46e5">e1</text>
+<text x="70" y="325" text-anchor="middle" font-size="14" fill="#0f172a">on</text><line x1="70" y1="308" x2="70" y2="292" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="103" y1="270" x2="132" y2="270" stroke="#94a3b8" stroke-width="1.6"/>
+<rect x="133" y="250" width="64" height="40" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/><text x="165" y="275" text-anchor="middle" font-size="12" fill="#4f46e5">e2</text>
+<text x="165" y="325" text-anchor="middle" font-size="14" fill="#0f172a">beş</text><line x1="165" y1="308" x2="165" y2="292" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="198" y1="270" x2="227" y2="270" stroke="#94a3b8" stroke-width="1.6"/>
+<rect x="228" y="250" width="64" height="40" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/><text x="260" y="275" text-anchor="middle" font-size="12" fill="#4f46e5">e3</text>
+<text x="260" y="325" text-anchor="middle" font-size="14" fill="#0f172a">mart</text><line x1="260" y1="308" x2="260" y2="292" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="293" y1="270" x2="322" y2="270" stroke="#94a3b8" stroke-width="1.6"/>
+<rect x="323" y="250" width="64" height="40" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/><text x="355" y="275" text-anchor="middle" font-size="12" fill="#4f46e5">e4</text>
+<text x="355" y="325" text-anchor="middle" font-size="14" fill="#0f172a">iki</text><line x1="355" y1="308" x2="355" y2="292" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="388" y1="270" x2="417" y2="270" stroke="#94a3b8" stroke-width="1.6"/>
+<rect x="418" y="250" width="64" height="40" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/><text x="450" y="275" text-anchor="middle" font-size="12" fill="#4f46e5">e5</text>
+<text x="450" y="325" text-anchor="middle" font-size="14" fill="#0f172a">min</text><line x1="450" y1="308" x2="450" y2="292" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="780" y="40" text-anchor="middle" font-size="15" font-weight="700" fill="#16a34a">Dekodlayıcı</text>
+<rect x="648" y="250" width="64" height="40" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/><text x="680" y="275" text-anchor="middle" font-size="12" fill="#16a34a">z1</text>
+<line x1="680" y1="248" x2="680" y2="210" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/><text x="680" y="200" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">2</text>
+<line x1="713" y1="270" x2="746" y2="270" stroke="#94a3b8" stroke-width="1.6"/>
+<rect x="748" y="250" width="64" height="40" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/><text x="780" y="275" text-anchor="middle" font-size="12" fill="#16a34a">z2</text>
+<line x1="780" y1="248" x2="780" y2="210" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/><text x="780" y="200" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">0</text>
+<line x1="813" y1="270" x2="846" y2="270" stroke="#94a3b8" stroke-width="1.6"/>
+<rect x="848" y="250" width="64" height="40" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/><text x="880" y="275" text-anchor="middle" font-size="12" fill="#16a34a">z3</text>
+<line x1="880" y1="248" x2="880" y2="210" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/><text x="880" y="200" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">2</text>
+<path d="M780,250 Q425.0,120 70,248" fill="none" stroke="#c2410c" stroke-width="0.7" opacity="0.27"/>
+<text x="70" y="238" text-anchor="middle" font-size="11" fill="#c2410c">0.02</text>
+<path d="M780,250 Q472.5,120 165,248" fill="none" stroke="#c2410c" stroke-width="0.8" opacity="0.27"/>
+<text x="165" y="238" text-anchor="middle" font-size="11" fill="#c2410c">0.03</text>
+<path d="M780,250 Q520.0,120 260,248" fill="none" stroke="#c2410c" stroke-width="0.9" opacity="0.29"/>
+<text x="260" y="238" text-anchor="middle" font-size="11" fill="#c2410c">0.05</text>
+<path d="M780,250 Q567.5,120 355,248" fill="none" stroke="#c2410c" stroke-width="3.9" opacity="0.66"/>
+<text x="355" y="238" text-anchor="middle" font-size="11" fill="#c2410c">0.55</text>
+<path d="M780,250 Q615.0,120 450,248" fill="none" stroke="#c2410c" stroke-width="2.7" opacity="0.51"/>
+<text x="450" y="238" text-anchor="middle" font-size="11" fill="#c2410c">0.35</text>
+<text x="560" y="105" text-anchor="middle" font-size="13" fill="#c2410c" font-weight="600">diqqət çəkiləri α (cəmi 1)</text>
+<rect x="560" y="340" width="380" height="60" rx="12" fill="#fff7ed" stroke="#c2410c"/><text x="750" y="365" text-anchor="middle" font-size="13" fill="#0f172a">kontekst = Σ αᵢ · eᵢ</text><text x="750" y="387" text-anchor="middle" font-size="12" fill="#475569">ŷ = softmax(W [z ; kontekst])</text>
+<rect x="30" y="345" width="480" height="55" rx="12" fill="#f8fafc" stroke="#e2e8f0"/><text x="270" y="368" text-anchor="middle" font-size="12" fill="#475569">Diqqətsiz modeldə dekodlayıcı yalnız son vəziyyəti (tək vektor) alır —</text><text x="270" y="387" text-anchor="middle" font-size="12" fill="#475569">uzun girişin bütün məlumatı bu darboğazdan keçməlidir</text>
+</svg>

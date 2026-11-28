@@ -1,0 +1,113 @@
+<Section id="budget">
+
+Transformerlər nə qədər böyük olsa, bir o qədər güclüdür. Lakin onları öyrətmək və işlətmək bahadır. Bu fəsildə böyük modelləri **daha sürətli, daha ucuz və daha kiçik** etməyin əsas üsullarına baxacağıq. Əvvəlcə isə xərcin haradan gəldiyini anlamaq lazımdır.
+
+<Media id="ch17.media.efficiency-map" />
+
+**Proqnoz zamanı** yaddaşın əsas istehlakçıları bunlardır:
+
+- **çəkilər:** parametr sayı × bir parametrin baytı. 7 milyard parametr bf16-da (2 bayt) ~13 GB tutur;
+- **KV-keş:** generasiyada uzun kontekst üçün gigabaytlarla (3-cü dərs);
+- **aktivasiyalar:** bir qatın ara nəticələri, adətən az yer tutur.
+
+**Təlim zamanı** isə yaddaş xeyli çoxdur. Qarışıq dəqiqlikli Adam ilə hər parametr üçün təxminən 16 bayt lazımdır:
+
+| Komponent | Bayt / parametr |
+|---|---|
+| bf16 çəkilər | 2 |
+| bf16 qradiyentlər | 2 |
+| fp32 əsas çəkilər | 4 |
+| Adam: birinci moment (m) | 4 |
+| Adam: ikinci moment (v) | 4 |
+
+Bunun üstünə **aktivasiyalar** gəlir. Geriyə yayılma üçün bütün qatların ara nəticələri saxlanılmalıdır. Onların həcmi paket ölçüsü və kontekst uzunluğu ilə artır. 7B modeli sadəcə öyrətmək üçün aktivasiyalarsız ~104 GB lazımdır. Bu, ən güclü GPU-ların yaddaşından çoxdur.
+
+</Section>
+
+<Section id="compute">
+
+Transformerin təliminin hesablama həcmi üçün sadə qayda var:
+
+$$
+C \approx 6 \cdot N \cdot D \ \text{FLOP}
+$$
+
+Burada $N$ parametrlərin, $D$ isə təlim tokenlərinin sayıdır. Hər token üçün irəli keçiddə ~2N, geriyə keçiddə ~4N əməliyyat aparılır. 7B modeli 2 trilyon tokenlə öyrətmək ~8.4·10²² FLOP tələb edir. Saniyədə 10¹⁵ FLOP sürətli, 40% səmərə ilə işləyən GPU-da bu, ~2 400 GPU-gün deməkdir.
+
+İki rejim arasında mühüm fərq var:
+
+- **Təlim və “prefill”** (sorğunun ilk emalı) zamanı böyük matris hasilləri aparılır. GPU **hesablama gücü** ilə məhdudlaşır.
+- **Generasiya (dekodlama)** zamanı hər yeni token üçün **bütün çəkilər** yaddaşdan oxunur, lakin hər çəki ilə cəmi bir neçə əməliyyat edilir. GPU **yaddaş ötürmə sürəti** ilə məhdudlaşır.
+
+Buna görə dekodlamanı sürətləndirmək üçün oxunan baytları azaltmaq lazımdır: kvantlaşdırma, GQA, paketləmə. Hesablama gücünü artırmaq burada kömək etmir.
+
+</Section>
+
+<Section id="formats">
+
+Ədədlərin formatı yaddaşa və sürətə birbaşa təsir edir. Kəsr ədədi işarə, eksponent və mantissa bitlərindən ibarətdir:
+
+| Format | Bit | Eksponent | Mantissa | Maksimum | Dəqiqlik (eps) |
+|---|---|---|---|---|---|
+| float32 | 32 | 8 | 23 | 3.4·10³⁸ | 1.2·10⁻⁷ |
+| float16 | 16 | 5 | 10 | 65 504 | 9.8·10⁻⁴ |
+| <Term id="bfloat16" full /> | 16 | 8 | 7 | 3.4·10³⁸ | 7.8·10⁻³ |
+
+- **float16** dəqiqdir, lakin diapazonu dardır. Böyük qiymətlər “daşır” (∞), kiçik qradiyentlər isə sıfıra düşür.
+- **bfloat16** (Google) float32 ilə eyni eksponentə malikdir, ona görə diapazonu eynidir. Dəqiqliyi aşağıdır, lakin neyron şəbəkələr bu küyə dözümlüdür. Müasir GPU və TPU-larda təlimin standart formatıdır.
+- **fp8** formatları (E4M3, E5M2) ən yeni avadanlıqlarda təlimi və proqnozu daha da sürətləndirir.
+
+</Section>
+
+<Section id="simulation">
+
+İstənilən ədədi daxil edin və onun üç formatda necə saxlandığını, bitlərini və yuvarlaqlaşdırma xətasını görün.
+
+<Demo id="number-formats" />
+
+</Section>
+
+<Section id="mixed">
+
+<Term id="mixed-precision" full /> hər iki dünyanın üstünlüklərini birləşdirir:
+
+1. Əsas çəkilərin **fp32** surəti saxlanılır.
+2. İrəli və geriyə keçid **16 bitdə** aparılır. Bu, matris hasillərinin əksəriyyətidir və iki dəfə az yaddaş tutur. Tensor nüvələrində bir neçə dəfə sürətli işləyir.
+3. Həssas əməliyyatlar (softmax, normallaşdırma, itki, cəmləmələr) fp32-də qalır.
+4. Qradiyentlər fp32 əsas çəkilərə tətbiq olunur. Kiçik yeniləmələr 16 bitdə yuvarlaqlaşdırılıb itə bilərdi.
+
+PyTorch-da:
+
+```python
+scaler = torch.amp.GradScaler()                     # yalnız fp16 üçün lazımdır
+for xb, yb in loader:
+    with torch.autocast(device_type="cuda", dtype=torch.float16):
+        loss = loss_fn(model(xb), yb)
+    scaler.scale(loss).backward()                   # itki miqyaslanır → kiçik qradiyentlər sıfıra düşmür
+    scaler.step(optimizer)                          # qradiyentlər geri bölünür, inf/NaN varsa addım atlanır
+    scaler.update()
+    optimizer.zero_grad()
+```
+
+<Term id="loss-scaling" full /> fp16-ın dar diapazonunu kompensasiya edir. bf16 ilə buna adətən ehtiyac yoxdur: `torch.autocast(..., dtype=torch.bfloat16)` kifayətdir.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch17.code.memory" />
+
+- **Yaddaş:** 70B model fp32-də 261 GB, int4-də 33 GB tutur. Böyük modelləri lokal işlətməyin yolu kvantlaşdırmadır.
+- **Daşma və itmə:** 70 000 fp16-da ∞ olur, bf16-da 70 144 kimi saxlanılır (diapazon var, dəqiqlik azdır). 3·10⁻⁸ qradiyenti fp16-da 6·10⁻⁸ olur, yəni sıfıra yaxın kobud qiymətə. İtki 65 536 dəfə miqyaslananda isə dəqiq saxlanılır.
+- **Akkumulyator:** 0.1-i 1 000 dəfə ardıcıl toplasaq, bf16 akkumulyatoru **32.0**-da “ilişib qalır”. Cəm 32-yə çatanda qonşu bf16 ədədləri arasındakı addım 0.25 olur. 0.1 bu addımın yarısından kiçikdir və yuvarlaqlaşdırılıb itir. Ona görə GPU-lar 16 bitli matris hasillərində cəmi fp32-də toplayır.
+
+</Section>
+
+<Section id="summary">
+
+- Proqnozda çəkilər və KV-keş, təlimdə isə ~16 bayt/parametr + aktivasiyalar yaddaş tutur.
+- Təlimin hesablaması ≈ 6·N·D-dir. Dekodlama hesablama ilə deyil, **yaddaş ötürmə sürəti** ilə məhdudlaşır.
+- **fp16** dəqiqdir, lakin diapazonu dardır. **bf16** geniş diapazonludur, lakin daha az dəqiqdir.
+- **Qarışıq dəqiqlik:** hesablama 16 bitdə, əsas çəkilər və həssas əməliyyatlar fp32-də. fp16 üçün itkinin miqyaslanması lazımdır.
+
+</Section>

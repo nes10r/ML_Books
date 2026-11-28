@@ -1,0 +1,108 @@
+<Section id="chat-models">
+
+Növbəti tokeni proqnozlaşdırmaq üçün öyrədilmiş baza dil modeli hələ çatbot deyil. Ona “Overfitting nədir?” yazsanız, o, cavab vermək əvəzinə bəlkə də daha bir neçə sual yazacaq: internetdə belə siyahılar çoxdur. Faydalı köməkçiyə çevrilmək üçün model daha iki mərhələdən keçir:
+
+1. **<Term id="supervised-fine-tuning" full /> (SFT).** Model təlimatlara əməl etməyi və dialoq formatını öyrənir.
+2. **Üstünlüklərə uyğunlaşdırma** (RLHF və ya DPO). Model insanların daha faydalı, dürüst və təhlükəsiz saydığı cavablara meyl edir.
+
+Dialoq modelə vahid mətn kimi verilir. Bu mətn <Term id="chat-template" full /> ilə qurulur. Mesajlar rol tokenləri ilə əhatə olunur:
+
+```text
+<|system|>
+Sən maşın öyrənməsi üzrə köməkçisən.<|end|>
+<|user|>
+Overfitting nədir?<|end|>
+<|assistant|>
+```
+
+Model növbəti tokendən etibarən assistentin cavabını yaradır və `<|end|>` tokeni ilə bitirir. **Hər model öz şablonu ilə öyrədilib.** Səhv şablon keyfiyyəti kəskin aşağı salır. Hugging Face-də `tokenizer.apply_chat_template(messages)` modelin düzgün şablonunu avtomatik tətbiq edir.
+
+</Section>
+
+<Section id="sft">
+
+SFT adi dil modelləşdirməsidir, sadəcə məlumat xüsusidir: minlərlə, yüz minlərlə yüksək keyfiyyətli “sorğu → ideal cavab” cütü. Bir detal vacibdir: itki yalnız **assistentin cavab tokenləri** üzrə hesablanır. Sorğu tokenlərinin etiketləri −100 ilə maskalanır. Model sorğunu yazmağı deyil, ona cavab verməyi öyrənir.
+
+Böyük modeli bütövlükdə incə tənzimləmək çox yaddaş tələb edir. Ona görə parametr baxımından səmərəli üsullar geniş yayılıb. Məsələn, **LoRA**: əsas çəkilər dondurulur və hər qata kiçik, aşağı ranqlı “düzəliş” matrisləri əlavə olunur (Fəsil 17).
+
+</Section>
+
+<Section id="rlhf-dpo">
+
+SFT modelə formanı öyrədir. Bəs “yaxşı” cavabı necə təyin etmək olar? İnsana iki cavabdan birini seçmək, ideal cavabı yazmaqdan xeyli asandır. Bu ideya iki yanaşmanın əsasındadır.
+
+**<Term id="rlhf" full />** (ChatGPT-nin uğurunun açarlarından biri):
+
+1. Model eyni sorğuya bir neçə cavab yaradır. İnsanlar onları müqayisə edir: A B-dən yaxşıdır.
+2. Bu müqayisələr üzərində **mükafat modeli** öyrədilir. O, cavabın keyfiyyətini bir ədədlə qiymətləndirir.
+3. Dil modeli gücləndirmə öyrənməsi (PPO) ilə mükafatı artırmağa yönəldilir (Fəsil 19). Eyni zamanda SFT modelindən çox uzaqlaşmasın deyə KL cəzası tətbiq olunur.
+
+RLHF güclüdür, lakin mürəkkəb və qeyri-sabitdir: üç model və həssas hiperparametrlər var.
+
+**<Term id="direct-preference-optimization" full />** (2023) eyni məqsədə daha sadə yolla çatır. Mükafat modeli və gücləndirmə öyrənməsi lazım deyil. Sorğu $x$, üstün tutulan cavab $y_w$ və rədd edilən cavab $y_l$ üçün:
+
+$$
+\mathcal{L}_\text{DPO} = -\log \sigma\left(\beta \left[\log \frac{\pi_\theta(y_w \mid x)}{\pi_\text{ref}(y_w \mid x)} - \log \frac{\pi_\theta(y_l \mid x)}{\pi_\text{ref}(y_l \mid x)}\right]\right)
+$$
+
+- Model üstün cavabın ehtimalını **istinad modelinə nisbətən** artırır, rədd edilən cavabınkını isə azaldır.
+- $\beta$ istinaddan nə qədər uzaqlaşmağa icazə verildiyini idarə edir.
+- Bu, sadə təsnifat itkisidir və adi təlim dövrü ilə öyrədilir.
+
+Hugging Face-in **TRL** kitabxanası SFT, DPO, PPO və digər üsullar üçün hazır treynerlər təqdim edir:
+
+```python
+# pip install trl   (model internetdən yüklənir)
+from trl import DPOConfig, DPOTrainer
+trainer = DPOTrainer(model=model, args=DPOConfig(beta=0.1, output_dir="out"),
+                     train_dataset=prefs,                    # {"prompt", "chosen", "rejected"}
+                     processing_class=tokenizer)
+trainer.train()
+```
+
+</Section>
+
+<Section id="systems">
+
+Model tək başına hələ məhsul deyil. Real çatbot **sistemi** bir neçə komponentdən ibarətdir:
+
+- **Sistem təlimatı** (system prompt) modelin rolunu, tonunu, qaydalarını və məhdudiyyətlərini müəyyən edir.
+- **Söhbət yaddaşı.** Əvvəlki mesajlar hər dəfə kontekstə əlavə olunur. Kontekst pəncərəsi dolduqda köhnə mesajlar xülasələşdirilir və ya atılır.
+- **<Term id="retrieval-augmented-generation" full /> (RAG).** Model hər şeyi bilmir və <Term id="hallucination" full />a meyllidir: inandırıcı, lakin yanlış cavab uydura bilər. RAG-da sorğuya uyğun sənədlər (şirkətin sənədləri, bilik bazası) axtarılır və kontekstə əlavə olunur. Model cavabını bu mənbələrə əsaslandırır və onlara istinad edə bilər. Axtarış adətən cümlə yerləşdirmələri ilə vektor bazasında aparılır.
+- **Alətlər (tools).** Model funksiya çağırışı formatında kalkulyator, axtarış, verilənlər bazası və ya API çağırmağa qərar verir. Sistem nəticəni yenidən modelə qaytarır. Bu, agentlərin əsasıdır.
+- **<Term id="model-context-protocol" full /> (MCP)** dil modeli tətbiqlərini alətlərə və məlumat mənbələrinə qoşmaq üçün açıq standartdır. Bir dəfə yazılmış MCP serveri (məsələn, fayl sistemi, GitHub, verilənlər bazası) müxtəlif tətbiqlərdə istifadə oluna bilər.
+- **Təhlükəsizlik və monitorinq:** zərərli sorğuların süzgəcdən keçirilməsi, şəxsi məlumatların qorunması, cavabların keyfiyyətinin izlənməsi.
+
+**<Term id="prompt-engineering" full />** isə modeldən maksimum fayda almaq bacarığıdır:
+
+- təlimatlar dəqiq və konkret olmalıdır;
+- nümunələr verilməlidir, bu, few-shot yanaşmasıdır;
+- çıxış formatı aydın göstərilməlidir;
+- mürəkkəb məsələlərdə “addım-addım düşün” istənilir;
+- kontekst müəyyən edilir: rol, auditoriya, məqsəd.
+
+**Kodlayıcı–dekodlayıcı modellər** də populyar olaraq qalır: T5, BART, mT5, NLLB, Whisper. T5 hər tapşırığı “mətndən mətnə” formatına salır, məsələn “tərcümə et: …”, “xülasə et: …”. Tərcümə, xülasə və nitqin tanınması kimi tapşırıqlar üçün səmərəlidir.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch15.code.chat" />
+
+- **Söhbət şablonu:** rol tokenləri ilə qurulmuş mətn. Sonda açıq qalan `<|assistant|>` modelin cavabının başladığı yerdir.
+- **SFT maskası:** 12 sorğu tokeni itkiyə daxil deyil, yalnız 5 cavab tokeni öyrədilir.
+- **DPO:** 4 cavab arasında bərabər paylanma ilə başlayırıq, P(üstün) = P(rədd) = 0.25. 100 addımdan sonra üstün cavabın ehtimalı 0.880-ə qalxır, rədd edilənin ehtimalı 0.004-ə enir. İtki 0.693-dən (= ln 2) 0.064-ə düşür. İstinaddan uzaqlaşma (KL) isə 0.921-ə qədər artır. $\beta$ bu uzaqlaşmanı idarə edir.
+- **RAG axtarışı:** platformanın 299 abzası indeksləndi. Söz səviyyəli TF-IDF sorğulara əsasən **səhv** abzaslar tapdı. Məsələn, klasterlər haqqında suala boosting haqqında abzas qaytardı. Səbəb Azərbaycan dilinin morfologiyasıdır: “klasterlərin” və “klasteri” fərqli sözlər sayılır. Simvol n-qramlı TF-IDF isə hər üç sorğu üçün uyğun dərsi tapdı. Real sistemlərdə bu iş üçün çoxdilli yerləşdirmə modelləri istifadə olunur.
+
+</Section>
+
+<Section id="summary">
+
+- **Baza model → SFT → üstünlüklərə uyğunlaşdırma (RLHF/DPO)** çatbota aparan yoldur.
+- **Söhbət şablonu** modelin öyrədildiyi formatdır. SFT-də itki yalnız cavab tokenləri üzrə hesablanır.
+- **DPO** mükafat modeli və gücləndirmə öyrənməsi olmadan, istinad modelinə nisbətən üstün cavabları gücləndirir.
+- **Çatbot sistemi** sistem təlimatı, yaddaş, **RAG**, alətlər və **MCP**, təhlükəsizlik komponentlərindən ibarətdir. Halüsinasiyalarla mübarizədə mənbələrə əsaslanmaq vacibdir.
+
+Fəsil 15-i və bununla da kitabın ikinci hissəsinin dil modelləri bölməsini tamamladınız. Bilikləri yoxlamaq üçün [yekun testi](/exercises/ch15.quiz.final) həll edin.
+
+</Section>

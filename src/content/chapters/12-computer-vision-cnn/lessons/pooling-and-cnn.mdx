@@ -1,0 +1,88 @@
+<Section id="pooling">
+
+<Term id="pooling-layer" full />nın məqsədi əlamət xəritələrini kiçiltməkdir. Bu, hesablamanı, yaddaşı və parametrləri azaldır və overfitting riskini endirir. Pooling qatının öyrənilən parametri yoxdur. O, sadəcə pəncərə daxilindəki qiymətləri bir ədədə endirir:
+
+- **<Term id="max-pooling" full />** — pəncərənin maksimumu. Ən güclü cavabı saxlayır və ən çox istifadə olunur.
+- **Orta pooling** — pəncərənin ortası. Daha az informasiya itirir, lakin əlamətləri “yayır”.
+
+2×2 pəncərə və addım 2 ən geniş yayılmış seçimdir: hər pooling eni və hündürlüyü yarıya endirir, piksellərin 75%-i atılır. Pooling hər kanala ayrıca tətbiq olunur, kanalların sayı dəyişmir.
+
+**<Term id="global-average-pooling" full />** hər əlamət xəritəsinin bütün qiymətlərinin ortasını götürür. Nəticədə hər kanal tək ədədə enir: (N, 512, 7, 7) → (N, 512). Bu, çox informasiya atır, lakin şəbəkənin sonunda çox faydalıdır. O, böyük tam bağlı qatların yerinə istifadə olunur və istənilən ölçülü girişlə işləyir.
+
+```python
+nn.MaxPool2d(kernel_size=2)          # (N, C, H, W) → (N, C, H/2, W/2)
+nn.AdaptiveAvgPool2d(1)              # (N, C, H, W) → (N, C, 1, 1)
+```
+
+</Section>
+
+<Section id="invariance">
+
+Maks-pooling kiçik yerdəyişmələrə qarşı **dözümlülük** (invariantlıq) verir. Əlamət 2×2 pəncərə daxilində bir piksel sürüşsə, maksimum dəyişmir. Ardıcıl bir neçə pooling qatı daha böyük yerdəyişmələri “bağışlayır”. Təsnifat üçün bu, yaxşıdır: pişik bir neçə piksel sağda da pişikdir.
+
+Lakin invariantlıq hər yerdə arzu olunmur:
+
+- **Seqmentasiyada** və **aşkarlamada** obyektin dəqiq yeri lazımdır. Şəkil bir piksel sürüşəndə çıxış da bir piksel sürüşməlidir. Bu xüsusiyyət *ekvivariantlıq* adlanır.
+- Pooling həm də dağıdıcıdır, çünki informasiyanın böyük hissəsini atır.
+
+Ona görə müasir arxitekturalarda pooling-in rolu azalıb. Fəza ölçüsünü çox vaxt addımı 2 olan konvolyusiyalar kiçildir, sonda isə qlobal orta pooling gəlir. Yerdəyişməyə dözümlülük üçün isə əsas vasitə <Term id="data-augmentation" full />dır: təlim şəkillərini təsadüfi sürüşdürmək, çevirmək, fırlatmaq və rəngini dəyişmək.
+
+</Section>
+
+<Section id="architecture">
+
+Klassik CNN bir neçə təkrarlanan blokdan ibarətdir:
+
+1. **Konvolyusiya qatları** (adətən 2–3 ədəd, ReLU və çox vaxt BatchNorm ilə).
+2. **Pooling** və ya addımı 2 olan konvolyusiya. Fəza ölçüsü yarıya enir.
+3. Növbəti blokda **filtrlərin sayı ikiqat artır**: 64 → 128 → 256 → 512.
+
+Sonda isə qlobal orta pooling (və ya Flatten), bir-iki tam bağlı qat və softmax gəlir.
+
+Niyə filtrlər ikiqat artırılır? Ölçü yarıya enəndə hər qatın hesablama həcmi təxminən sabit qalsın deyə. Aşağı səviyyəli əlamətlərin sayı azdır: kənarlar, rənglər. Onların birləşmələri isə çoxdur: formalar, hissələr, obyektlər.
+
+**Praktiki qaydalar:**
+
+- Kiçik filtrlərdən istifadə edin. İki 3×3 qat bir 5×5 qatla eyni qəbul sahəsini verir, lakin daha az parametr və daha çox qeyri-xəttilik ilə. İstisna birinci qatdır: orada böyük filtr (5×5 və ya 7×7, addım 2) ölçünü tez azaldır.
+- Birinci qatda filtr sayı azdır (32–64), sonra artır.
+
+</Section>
+
+<Section id="simulation">
+
+Tipik CNN üçün forma, parametr və qəbul sahəsi kalkulyatoru. Hər blok iki konvolyusiya qatından ibarətdir.
+
+<Demo id="cnn-shapes" />
+
+224×224 şəkil üçün pooling-i söndürün: Flatten + Dense(10) qatının parametr sayı yüz milyonlarla ölçülür. Qlobal orta pooling ilə isə cəmi bir neçə min olur.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch12.code.pooling" />
+
+Xətt 2×2 pəncərə daxilində 1 piksel sürüşəndə 8 piksel dəyişdi, maks-pooling çıxışı isə **heç dəyişmədi**. 2 piksel sürüşəndə pəncərə sərhədi keçildi və 4 çıxış dəyişdi. Pooling yalnız **qismən** invariantlıq verir.
+
+<PythonExample id="ch12.code.cnn" />
+
+| Model | Parametr | Test | Test (1 piksel sürüşdürülmüş) |
+|---|---|---|---|
+| MLP | 26 122 | 0.984 | **0.500** |
+| CNN | 23 946 | 0.987 | 0.953 |
+| CNN + augmentasiya | 23 946 | 0.967 | **0.964** |
+
+- Kiçik 8×8 şəkillərdə MLP və CNN adi testdə təxminən eyni nəticə verir.
+- Şəkillər cəmi **bir piksel** sürüşdürüləndə isə MLP-nin dəqiqliyi yarıya düşür. MLP hər pikseli ayrıca əlamət kimi öyrənib. CNN isə filtrləri hər mövqedə tətbiq etdiyi üçün dayanıqlıdır.
+- Augmentasiya (təlimdə təsadüfi ±1 piksel sürüşmə) sürüşdürülmüş testdə nəticəni daha da yaxşılaşdırdı. Bu qısa təlimdə adi testdə isə bir az itki oldu. Augmentasiya ilə təlim adətən daha çox dövr tələb edir.
+
+</Section>
+
+<Section id="summary">
+
+- **Pooling** əlamət xəritələrini kiçildir, parametrsizdir və kiçik yerdəyişmələrə **qismən** dözümlülük verir.
+- **Qlobal orta pooling** böyük tam bağlı qatların əvəzinə hər kanalı bir ədədə endirir.
+- **Tipik CNN:** [Conv → Conv → Pool] × N, filtrlər ikiqat artır, sonda GAP + Dense + softmax.
+- 1 piksel sürüşmə MLP-nin dəqiqliyini 0.984-dən 0.500-ə endirdi, CNN-inkini isə 0.987-dən cəmi 0.953-ə.
+
+</Section>

@@ -1,0 +1,94 @@
+<Section id="gpt">
+
+<Term id="decoder-only-transformer" full /> transformerin sağ yarısıdır, çarpaz diqqəti yoxdur. Səbəbli maska ilə hər mövqedə növbəti tokeni proqnozlaşdırır. Bu sadə resept bugünkü <Term id="large-language-model" full />lərin əsasıdır.
+
+| Model | İl | Parametr | Əsas töhfə |
+|---|---|---|---|
+| **GPT-1** | 2018 | 117 M | Generativ öncədən öyrətmə + hər tapşırıq üçün incə tənzimləmə |
+| **GPT-2** | 2019 | 1.5 B | Miqyaslanma. Model incə tənzimləməsiz, təlimatdan tapşırıqları yerinə yetirməyə başladı (sıfır-nümunəli öyrənmə) |
+| **GPT-3** | 2020 | 175 B | Sorğudakı bir neçə nümunədən öyrənmə |
+| **ChatGPT, GPT-4, Claude, Gemini, Llama, Mistral…** | 2022+ | — | SFT + RLHF/DPO ilə köməkçilər, uzun kontekst, çoxmodallıq, alətlər |
+
+**Miqyaslanma qanunları:** modelin, məlumatın və hesablamanın ölçüsü artdıqca itki proqnozlaşdırıla bilən şəkildə, dərəcə qanunu ilə azalır. Model böyüdükcə bəzi bacarıqlar sanki “birdən” yaranır: hesab, tərcümə, kod yazmaq.
+
+</Section>
+
+<Section id="in-context">
+
+GPT-3-ün ən təəccüblü xüsusiyyəti <Term id="in-context-learning" full /> oldu. Model **çəkiləri dəyişmədən**, yalnız sorğuya baxaraq yeni tapşırığı yerinə yetirir:
+
+- **Sıfır-nümunəli (zero-shot):** yalnız təlimat verilir. Məsələn: “Bu cümləni ingilis dilinə tərcümə et: …”.
+- **Bir-nümunəli / az-nümunəli (one/few-shot):** təlimata bir neçə nümunə əlavə olunur:
+
+```text
+Rəy: Yemək çox dadlı idi. → müsbət
+Rəy: Xidmət çox ləng idi. → mənfi
+Rəy: Qiymətlər münasibdir, işçilər mehribandır. →
+```
+
+Model nümunələrdən formatı və tapşırığı “anlayır”. Bu, <Term id="prompt-engineering" full />in əsasıdır. Növbəti dərsdə görəcəyimiz kimi, təlimatlara əməl etmək bacarığı SFT və RLHF ilə daha da gücləndirilir.
+
+</Section>
+
+<Section id="sampling">
+
+Dil modeli hər addımda növbəti tokenin paylanmasını verir. Ondan necə seçmək lazımdır?
+
+- **Acgöz** — həmişə ən ehtimallı token. Deterministikdir, lakin uzun mətnlərdə təkrarlanmaya və “dövrlərə” meyllidir.
+- **Temperatur** (Fəsil 14) — paylanmanı kəskinləşdirir ($T \lt 1$) və ya düzləşdirir ($T \gt 1$).
+- **<Term id="top-k-sampling" full />** — yalnız ən ehtimallı $k$ tokendən nümunə götürülür. Nadir, absurd tokenlər tamamilə istisna olunur. Lakin $k$ sabitdir: model əmin olanda belə $k$ variant saxlanılır, əmin olmayanda isə yaxşı variantlar kəsilə bilər.
+- **<Term id="top-p-sampling" full />** — ehtimalların cəmi $p$-yə (məsələn, 0.9) çatana qədər ən ehtimallı tokenlər saxlanılır. Dəstin ölçüsü paylanmanın formasına uyğunlaşır.
+
+Praktikada bunlar birləşdirilir. Məsələn, $T = 0.7$ və top-p = 0.9. Dəqiq cavab tələb edən tapşırıqlar (kod, faktlar, təsnifat) üçün aşağı temperatur, yaradıcı mətn üçün isə yüksək temperatur seçilir.
+
+</Section>
+
+<Section id="simulation">
+
+<Demo id="sampling-strategies" />
+
+</Section>
+
+<Section id="open-models">
+
+Bir çox güclü model **açıq çəkilərlə** yayımlanır: Llama, Mistral, Qwen, Gemma, Phi və s. Onları öz kompüterinizdə və ya serverinizdə işlətmək olar. Məlumat kənara çıxmır, xərc yalnız avadanlıqdır.
+
+```python
+# pip install transformers accelerate   (model bir neçə GB yüklənir; GPU tövsiyə olunur)
+from transformers import pipeline
+
+chat = pipeline("text-generation", model="<açıq söhbət modeli>", device_map="auto", torch_dtype="auto")
+messages = [{"role": "user", "content": "Overfitting nədir? İki cümlə ilə izah et."}]
+print(chat(messages, max_new_tokens=120, do_sample=True, temperature=0.7, top_p=0.9)[0]["generated_text"][-1])
+```
+
+Böyük modellərin əsas məhdudiyyəti yaddaşdır. 7 milyard parametr 16 bitlik ədədlərlə ~14 GB tutur. **Kvantlaşdırma** (8 və ya 4 bit) bunu 2–4 dəfə azaldır, keyfiyyət itkisi isə az olur. Lokal işlətmək üçün `llama.cpp`, Ollama, vLLM kimi alətlər var (Fəsil 17).
+
+<Callout variant="warning">
+Hər modelin lisenziyasını yoxlayın. “Açıq çəkilər” həmişə istənilən istifadəyə icazə demək deyil. Bəzi lisenziyalar kommersiya istifadəsini məhdudlaşdırır.
+</Callout>
+
+</Section>
+
+<Section id="python">
+
+Kiçik GPT-ni platformanın dərs mətnlərində simvol səviyyəsində öyrədirik. Bu, Fəsil 14-dəki char-RNN ilə eyni məlumat və eyni tapşırıqdır.
+
+<PythonExample id="ch15.code.corpus" />
+
+<PythonExample id="ch15.code.gpt" />
+
+- Model 817 min parametrlidir: 4 blok, 4 baş, kontekst 128 simvol. Pre-LN bloklarından, səbəbli maskadan, AdamW-dən və isinməli 1cycle cədvəlindən istifadə edir.
+- Validasiya çaşqınlığı addım-addım azalır: 14.27 → 8.86 → 7.27 → **7.08**. Bu, char-RNN-in nəticəsindən (4.76) **pisdir**. Cədvələ baxsanız, itki hələ də azalır, yəni model 2 000 addımda tam öyrənməyib. Transformerlər kiçik məlumat və qısa təlimdə rekurrent modellərdən çox vaxt geri qalır. Onların gücü daha böyük məlumat, model və hesablama ilə açılır. Bu, miqyaslanma qanunlarının mahiyyətidir.
+- **Acgöz** generasiya tez bir dövrə düşür və eyni ifadəni təkrarlayır: “bir və də də bir və…”. **Temperatur**, **top-k** və **top-p** daha müxtəlif mətn verir. Bu kiçik modeldə mətn yerli səviyyədə Azərbaycan dilinə bənzəyir, lakin mənasızdır.
+
+</Section>
+
+<Section id="summary">
+
+- **GPT** yalnız dekodlayıcılı transformerdir. Səbəbli maska ilə növbəti tokeni proqnozlaşdırır.
+- **Miqyaslanma** yeni bacarıqlar gətirdi: sıfır- və az-nümunəli **kontekstdə öyrənmə**.
+- **Nümunə götürmə:** acgöz (təkrarçı), temperatur, top-k, top-p (adaptiv). Kombinasiyalar istifadə olunur.
+- **Açıq modelləri** lokal işlətmək olar. Kvantlaşdırma yaddaşı azaldır, lisenziyaya isə diqqət etmək lazımdır.
+
+</Section>

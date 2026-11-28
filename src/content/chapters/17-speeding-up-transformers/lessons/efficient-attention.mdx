@@ -1,0 +1,79 @@
+<Section id="kv-cache">
+
+Dekodlayıcı mətni token-token yaradır. Sadə implementasiyada hər yeni token üçün **bütün** ardıcıllıq yenidən emal olunur (Fəsil 15-dəki kimi). Bu, israfçıdır. Səbəbli maska sayəsində köhnə tokenlərin təsvirləri sonrakı tokenlərdən asılı deyil, yəni onlar **dəyişmir**.
+
+<Term id="kv-cache" full /> bundan istifadə edir:
+
+1. **Prefill:** sorğu (prompt) bir dəfəyə emal olunur. Hər qatın açar (K) və qiymət (V) vektorları yaddaşda saxlanılır.
+2. **Dekodlama:** hər addımda **yalnız yeni token** emal olunur. Onun sorğusu bütün keşlənmiş açarlarla müqayisə edilir. Onun K və V-si keşə əlavə olunur.
+
+Nəticədə hər addımın diqqət dəyəri $O(T^2)$-dən $O(T)$-yə enir. Bunun qarşılığında yaddaş artır. KV-keşin ölçüsü belə hesablanır:
+
+$$
+2 \times L \times T \times d_\text{kv} \times b
+$$
+
+Burada $L$ qatların sayı, $T$ tokenlərin sayı, $d_	ext{kv}$ açar/qiymət ölçüsü, $b$ isə bir ədədin baytıdır. Uzun kontekstlərdə KV-keş modelin özündən də böyük ola bilər. Məsələn, 7B model üçün 4 096 tokenlik keş ~2 GB-dır. Onlarla istifadəçiyə eyni anda xidmət edəndə isə yaddaşın əsas istehlakçısı məhz KV-keş olur.
+
+</Section>
+
+<Section id="simulation">
+
+Keşli və keşsiz generasiyada hər addımda nəyin yenidən hesablandığını görün.
+
+<Demo id="kv-cache" />
+
+</Section>
+
+<Section id="flash">
+
+Adi diqqət $T \times T$ ölçülü bal matrisini tam hesablayıb GPU-nun böyük, lakin yavaş yaddaşına (HBM) yazır, sonra softmax üçün yenidən oxuyur. Uzun ardıcıllıqlarda bu matris nəhəngdir və vaxtın çoxu hesablamaya deyil, **yaddaş trafikinə** gedir.
+
+<Term id="flash-attention" full /> (Tri Dao və b., 2022) diqqəti **bloklarla** hesablayır. Hər blok GPU-nun kiçik, çox sürətli yaddaşına (SRAM) sığır. Çətinlik softmax-dadır, çünki normallaşdırma üçün bütün sətrin maksimumu və cəmi lazımdır. Həll **onlayn softmax**dır. Hər yeni blok üçün:
+
+$$
+m_\text{yeni} = \max(m, \max_j s_j), \qquad \ell \leftarrow \ell \cdot e^{m - m_\text{yeni}} + \sum_j e^{s_j - m_\text{yeni}}, \qquad \mathbf{o} \leftarrow \mathbf{o} \cdot e^{m - m_\text{yeni}} + \sum_j e^{s_j - m_\text{yeni}} \mathbf{v}_j
+$$
+
+Sonda $\mathbf{o} / \ell$ adi diqqətin nəticəsi ilə **dəqiq eynidir**. Bu, təxmin deyil. Tam matris heç vaxt yaddaşa yazılmır, yaddaş $O(T)$ olur və sürət 2–4 dəfə artır. PyTorch-un `F.scaled_dot_product_attention` funksiyası uyğun avadanlıqda bu tip yaddaşa uyğun implementasiyaları avtomatik seçir.
+
+</Section>
+
+<Section id="gqa">
+
+Çoxbaşlı diqqətdə hər sorğu başının öz açar və qiymət başı var. KV-keş başların sayı ilə mütənasibdir. Dekodlamada isə əsas xərc məhz keşin oxunmasıdır.
+
+- **MQA** (*Multi-Query Attention*): bütün sorğu başları **bir** açar/qiymət başını bölüşür. Keş $h$ dəfə kiçilir, keyfiyyət isə bir az azalır.
+- **<Term id="grouped-query-attention" full />**: sorğu başları qruplara bölünür, hər qrupun bir K/V başı var. Məsələn, 32 sorğu başı və 8 K/V başı. Keyfiyyət MHA-ya yaxındır, keş isə 4 dəfə kiçikdir. Llama, Mistral və müasir modellərin çoxu GQA istifadə edir.
+
+</Section>
+
+<Section id="long-context">
+
+Uzun kontekst (100 min token və daha çox) üçün əlavə üsullar:
+
+- **Sürüşən pəncərə diqqəti:** hər token yalnız son $w$ tokenə baxır (Mistral). Dərin qatlarda məlumat yenə də uzaq məsafəyə ötürülür.
+- **Seyrək və xətti diqqət**, həmçinin **vəziyyət fəzası modelləri** (Mamba). Bunlar kvadratik diqqətə alternativ və ya əlavədir.
+- **RoPE miqyaslanması** (NTK, YaRN): qısa kontekstdə öyrədilmiş modeli uzun kontekstə uyğunlaşdırmaq.
+- **PagedAttention** (vLLM): KV-keş əməliyyat sistemindəki virtual yaddaş kimi kiçik “səhifələrdə” saxlanılır. Parçalanma aradan qalxır, keşin ortaq hissələri (eyni sistem təlimatı) sorğular arasında bölüşdürülür.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch17.code.kv" />
+
+- KV-keşlə generasiya **eyni tokenləri** yaradır, lakin daha sürətlidir. Vaxt kompüterdən asılıdır, kiçik modeldə və CPU-da fərq 2–3 dəfədir. 216 tokenlik kontekstdə diqqət skorlarının sayı ~3.4 milyondan ~23 minə enir.
+- **Onlayn softmax:** 1 024 açar 128-lik bloklarla emal olundu və nəticə adi diqqətlə **eyni** çıxdı.
+- **MHA → GQA-8 → MQA:** 4 096 tokenlik bir qatın KV-keşi 64 MB → 16 MB → 2 MB. Diqqət parametrləri də azalır: 67 M → 42 M → 35 M.
+
+</Section>
+
+<Section id="summary">
+
+- **KV-keş:** köhnə tokenlərin K və V-si saxlanılır. Dekodlamanın diqqəti kvadratikdən xəttiyə enir, yaddaş isə artır.
+- **FlashAttention:** bloklar və onlayn softmax. Dəqiqdir, yaddaşı xəttidir, sürətlidir.
+- **GQA/MQA:** sorğu başları K/V başlarını bölüşür. KV-keş dəfələrlə kiçilir.
+- Uzun kontekst üçün sürüşən pəncərə, RoPE miqyaslanması və PagedAttention istifadə olunur.
+
+</Section>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" font-family="Inter, system-ui, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Transformer arxitekturası</title>
+<desc id="d">Solda kodlayıcı bloku: çoxbaşlı özünə diqqət və tam bağlı qat, hər biri qalıq bağlantısı və LayerNorm ilə. Sağda dekodlayıcı bloku: maskalı özünə diqqət, kodlayıcıya çarpaz diqqət və tam bağlı qat. Altda token yerləşdirmələri və mövqe kodlaşdırması, yuxarıda xətti qat və softmax.</desc>
+<rect width="960" height="460" rx="20" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker></defs>
+<rect x="90" y="120" width="270" height="200" rx="14" fill="#f8fafc" stroke="#4f46e5" stroke-dasharray="6 4" stroke-width="1.5"/><text x="80" y="225" text-anchor="end" font-size="13" fill="#4f46e5" font-weight="700">N ×</text>
+<rect x="110" y="260" width="230" height="38" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.8"/><text x="225.0" y="283.0" text-anchor="middle" font-size="12" fill="#0f172a">Çoxbaşlı özünə diqqət</text>
+<rect x="110" y="220" width="230" height="26" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.8"/><text x="225.0" y="237.0" text-anchor="middle" font-size="11" fill="#0f172a">Topla + LayerNorm</text>
+<rect x="110" y="170" width="230" height="38" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/><text x="225.0" y="193.0" text-anchor="middle" font-size="12" fill="#0f172a">Tam bağlı qat (FFN)</text>
+<rect x="110" y="132" width="230" height="26" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.8"/><text x="225.0" y="149.0" text-anchor="middle" font-size="11" fill="#0f172a">Topla + LayerNorm</text>
+<rect x="110" y="345" width="230" height="36" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.8"/><text x="225.0" y="367.0" text-anchor="middle" font-size="12" fill="#0f172a">Yerləşdirmə + mövqe kodu</text>
+<text x="225" y="412" text-anchor="middle" font-size="13" fill="#0f172a">giriş: “on beş mart …”</text>
+<text x="225" y="104" text-anchor="middle" font-size="15" font-weight="700" fill="#4f46e5">Kodlayıcı</text>
+<rect x="560" y="80" width="300" height="250" rx="14" fill="#f8fafc" stroke="#16a34a" stroke-dasharray="6 4" stroke-width="1.5"/><text x="870" y="210" font-size="13" fill="#16a34a" font-weight="700">× N</text>
+<rect x="580" y="280" width="260" height="36" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/><text x="710.0" y="302.0" text-anchor="middle" font-size="12" fill="#0f172a">Maskalı özünə diqqət</text>
+<rect x="580" y="248" width="260" height="24" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.8"/><text x="710.0" y="264.0" text-anchor="middle" font-size="11" fill="#0f172a">Topla + LayerNorm</text>
+<rect x="580" y="196" width="260" height="40" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8"/><text x="710.0" y="220.0" text-anchor="middle" font-size="11" fill="#0f172a">Çarpaz diqqət (Q: dekodlayıcı, K,V: kodlayıcı)</text>
+<rect x="580" y="164" width="260" height="24" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.8"/><text x="710.0" y="180.0" text-anchor="middle" font-size="11" fill="#0f172a">Topla + LayerNorm</text>
+<rect x="580" y="118" width="260" height="36" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/><text x="710.0" y="140.0" text-anchor="middle" font-size="12" fill="#0f172a">Tam bağlı qat (FFN)</text>
+<rect x="580" y="88" width="260" height="24" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="1.8"/><text x="710.0" y="104.0" text-anchor="middle" font-size="11" fill="#0f172a">Topla + LayerNorm</text>
+<rect x="580" y="345" width="260" height="36" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.8"/><text x="710.0" y="367.0" text-anchor="middle" font-size="12" fill="#0f172a">Yerləşdirmə + mövqe kodu</text>
+<text x="710" y="412" text-anchor="middle" font-size="13" fill="#0f172a">sağa sürüşdürülmüş çıxış: “⟨sos⟩ 2 0 2 …”</text>
+<rect x="600" y="30" width="220" height="34" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="1.8"/><text x="710.0" y="51.0" text-anchor="middle" font-size="12" fill="#0f172a">Xətti qat + softmax</text>
+<text x="710" y="20" text-anchor="middle" font-size="12" fill="#0f172a">növbəti tokenin ehtimalları</text>
+<line x1="710" y1="86" x2="710" y2="66" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="225" y1="343" x2="225" y2="300" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/><line x1="710" y1="343" x2="710" y2="318" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M362,145 C460,145 470,216 578,216" fill="none" stroke="#c2410c" stroke-width="2.2" marker-end="url(#a)"/><text x="470" y="170" text-anchor="middle" font-size="12" fill="#c2410c">kodlayıcının çıxışları (K, V)</text>
+<text x="480" y="445" text-anchor="middle" font-size="12" fill="#475569">BERT yalnız kodlayıcıdan, GPT yalnız (çarpaz diqqətsiz) dekodlayıcıdan ibarətdir</text>
+</svg>

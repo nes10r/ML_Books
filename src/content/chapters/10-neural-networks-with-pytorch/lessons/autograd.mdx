@@ -1,0 +1,85 @@
+<Section id="graph">
+
+Fəsil 9-da geriyə yayılmanı əl ilə yazdıq. Hər qatın törəməsini düşünmək lazım idi. PyTorch-da bunu <Term id="autograd" full /> avtomatik edir. O, <Term id="reverse-mode-autodiff" full />ın implementasiyasıdır.
+
+`requires_grad=True` olan tensor üzərində aparılan hər əməliyyat yadda saxlanılır. Beləliklə <Term id="computation-graph" full /> yaranır:
+
+- **yarpaqlar** giriş tensorları və parametrlərdir;
+- **qovşaqlar** əməliyyatlardır (vurma, toplama, kvadrat…);
+- **kök** son nəticədir, adətən itki.
+
+```python
+x = torch.tensor(5.0, requires_grad=True)
+f = x ** 2 + 3 * x       # f.grad_fn = <AddBackward0>
+f.backward()             # geriyə keçid
+x.grad                   # tensor(13.)  →  f'(x) = 2x + 3
+```
+
+PyTorch-da qraf **dinamikdir**: hər irəli keçiddə yenidən qurulur. Modeldə `if`, `for` və rekursiya istifadə etmək olar. Qraf həmin irəli keçiddə faktiki icra olunan əməliyyatları əks etdirəcək.
+
+</Section>
+
+<Section id="backward">
+
+`loss.backward()` çağırılanda autograd qrafı **kökdən yarpaqlara** doğru gəzir. Hər əməliyyat öz lokal törəməsini bilir. Zəncir qaydası ilə bu törəmələr vurulur.
+
+$L = (w x + b - y)^2$ üçün:
+
+$$
+\frac{\partial L}{\partial w} = \underbrace{2(wx + b - y)}_{\partial L / \partial z} \cdot \underbrace{x}_{\partial z / \partial w}, \qquad \frac{\partial L}{\partial b} = 2(wx + b - y) \cdot 1
+$$
+
+Burada $z = wx + b$. Nəticə hər yarpağın `.grad` atributuna yazılır. Bir irəli və bir geri keçid **bütün** parametrlərin qradiyentlərini verir. Parametrlərin sayı bir milyard olsa belə, hesablama həcmi irəli keçidin həcmi ilə eyni tərtibdədir. Dərin öyrənməni mümkün edən məhz budur.
+
+Bir detal: standart olaraq `backward()` qrafı istifadədən sonra **silir**, ona görə yaddaş boşalır. Eyni qrafla ikinci dəfə `backward()` çağırmaq xəta verir.
+
+</Section>
+
+<Section id="pitfalls">
+
+1. **Qradiyentlər toplanır.** Hər `backward()` yeni qradiyenti `.grad`-a **əlavə edir**. Sıfırlamasanız, qiymət əvvəlki iterasiyaların cəmi olur. Hər addımdan əvvəl və ya sonra `optimizer.zero_grad()` (və ya `w.grad.zero_()`) çağırın. Bu davranış qəsdəndir: GPU-ya sığmayan böyük paketi bir neçə kiçik paketə bölüb qradiyentləri toplamaq olur.
+
+2. **Yeniləməni `torch.no_grad()` daxilində edin.** `w -= lr * w.grad` əməliyyatı qrafa yazılmamalıdır:
+
+```python
+with torch.no_grad():
+    w -= lr * w.grad
+```
+
+3. **Qiymətləndirmədə də `no_grad()` istifadə edin.** Qraf qurulmur, yaddaş və vaxta qənaət olunur.
+
+4. **`detach()`** tensoru qrafdan ayırır. Nəticəni NumPy-a çevirmək və ya qrafik çəkmək üçün `t.detach().numpy()` yazılır.
+
+5. **Skalyar olmayan nəticə.** `backward()` adətən skalyar üçün çağırılır. Vektor itkini əvvəlcə `.mean()` və ya `.sum()` ilə skalyara çevirin.
+
+</Section>
+
+<Section id="simulation">
+
+$L = (w x + b - y)^2$ ifadəsinin qrafı. Qara rəqəmlər irəli keçidin qiymətləri, narıncı rəqəmlər isə hər qovşağa görə qradiyentlərdir.
+
+<Demo id="autograd-graph" />
+
+“loss.backward()” düyməsini iki dəfə basın: `w.grad` ikiqat artır və səhv olur. Tələnin necə baş verdiyini öz gözünüzlə görürsünüz. “grad.zero_()” vəziyyəti düzəldir.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch10.code.autograd" />
+
+- Autograd $f'(5) = 13$-ü dəqiq tapır və analitik nəticə ilə üst-üstə düşür.
+- İkinci `backward()` qradiyenti 26-ya qaldırdı, çünki qradiyentlər toplandı.
+- Çoxdəyişənli halda autograd-ın qradiyentləri əl ilə hesablanmış $2(z - y)\,x$ ilə eynidir.
+- Autograd ilə qradiyent enmə $f(x) = (x - 3)^2 + 1$ funksiyasının minimumunu tapır: 50 addımda $x = 2.9999$.
+
+</Section>
+
+<Section id="summary">
+
+- **Autograd** `requires_grad=True` tensorlar üzərində əməliyyatları dinamik **hesablama qrafına** yazır.
+- `backward()` qrafı geriyə gəzir, zəncir qaydası ilə **bütün** qradiyentləri hesablayıb `.grad`-a yazır.
+- Qradiyentlər **toplanır**: hər iterasiyada sıfırlayın.
+- Yeniləmələri və qiymətləndirməni `torch.no_grad()` daxilində edin. Tensoru qrafdan ayırmaq üçün `detach()` istifadə edin.
+
+</Section>

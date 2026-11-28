@@ -1,0 +1,119 @@
+<Section id="momentum">
+
+Adi qradiyent enmə hər addımda yalnız cari qradiyentə baxır. Təsəvvür edin ki, top yamacdan aşağı yuvarlanır. O, ilk anda yavaş hərəkət edir, sonra isə sürət toplayır. <Term id="momentum-optimization" full /> bu ideyanı riyaziləşdirir:
+
+$$
+\mathbf{m} \leftarrow \beta \mathbf{m} - \eta \nabla_{\boldsymbol{\theta}} J(\boldsymbol{\theta}), \qquad \boldsymbol{\theta} \leftarrow \boldsymbol{\theta} + \mathbf{m}
+$$
+
+- Qradiyent **sürətə** təsir edir, birbaşa mövqeyə yox.
+- $\beta$ ($\approx 0.9$) bir növ “sürtünmədir”. Sabit qradiyentdə sürət $1/(1-\beta) = 10$ dəfəyə qədər böyüyür.
+- Uzunsov dərədə SGD dik divarlar arasında titrəyir, yastı istiqamətdə isə çox yavaş irəliləyir. Momentum titrəmələri sönümləyir və yastı istiqamətdə sürət toplayır.
+
+<Term id="nesterov-accelerated-gradient" full /> kiçik, lakin effektiv dəyişiklikdir. Qradiyent cari nöqtədə deyil, momentumun aparacağı nöqtədə, yəni bir az **irəlidə** ölçülür:
+
+$$
+\mathbf{m} \leftarrow \beta \mathbf{m} - \eta \nabla_{\boldsymbol{\theta}} J(\boldsymbol{\theta} + \beta \mathbf{m})
+$$
+
+Sanki top aşağı yuvarlanmazdan əvvəl qabağa baxır və yamacın yuxarı qalxdığını görəndə əyləc basır. PyTorch-da: `torch.optim.SGD(params, lr, momentum=0.9, nesterov=True)`.
+
+</Section>
+
+<Section id="adaptive">
+
+Uzunsov dərədə əsas problem odur ki, bir istiqamətdə addım çox böyük, digərində çox kiçikdir. Adaptiv üsullar **hər parametrin öyrənmə sürətini ayrıca** tənzimləyir.
+
+**<Term id="adagrad" full />** hər parametr üçün qradiyent kvadratlarını toplayır və addımı onun kökünə bölür:
+
+$$
+\mathbf{s} \leftarrow \mathbf{s} + \nabla J \odot \nabla J, \qquad \boldsymbol{\theta} \leftarrow \boldsymbol{\theta} - \eta\, \nabla J \oslash \sqrt{\mathbf{s} + \varepsilon}
+$$
+
+Dik istiqamətlərdə addım kiçilir, yastı istiqamətlərdə isə nisbətən böyük qalır. Problem ondadır ki, $\mathbf{s}$ daim artır. Dərin şəbəkələrdə öyrənmə sürəti minimuma çatmazdan çox əvvəl sönür.
+
+**<Term id="rmsprop" full />** bütün tarixi deyil, yalnız **son** qradiyentləri nəzərə alır. Bunun üçün eksponensial hərəkətli ortadan istifadə edir:
+
+$$
+\mathbf{s} \leftarrow \rho \mathbf{s} + (1 - \rho)\, \nabla J \odot \nabla J
+$$
+
+Burada $\rho \approx 0.9$. Öyrənmə sürəti sönmür və RMSProp dərin şəbəkələrdə AdaGrad-dan xeyli yaxşı işləyir.
+
+</Section>
+
+<Section id="adam">
+
+**<Term id="adam" full />** iki ideyanı birləşdirir: momentum (qradiyentlərin hərəkətli ortası, birinci moment) və RMSProp (kvadratların hərəkətli ortası, ikinci moment):
+
+$$
+\mathbf{m} \leftarrow \beta_1 \mathbf{m} + (1 - \beta_1) \nabla J, \qquad \mathbf{s} \leftarrow \beta_2 \mathbf{s} + (1 - \beta_2) \nabla J \odot \nabla J
+$$
+
+$$
+\hat{\mathbf{m}} = \frac{\mathbf{m}}{1 - \beta_1^t}, \quad \hat{\mathbf{s}} = \frac{\mathbf{s}}{1 - \beta_2^t}, \qquad \boldsymbol{\theta} \leftarrow \boldsymbol{\theta} - \eta\, \hat{\mathbf{m}} \oslash \left(\sqrt{\hat{\mathbf{s}}} + \varepsilon\right)
+$$
+
+$\hat{\mathbf{m}}$ və $\hat{\mathbf{s}}$ **sürüşmə düzəlişidir**. $\mathbf{m}$ və $\mathbf{s}$ sıfırdan başlayır və ilk addımlarda sıfıra doğru yönəlib. Düzəliş bunu kompensasiya edir. Tipik qiymətlər: $\beta_1 = 0.9$, $\beta_2 = 0.999$, $\eta = 0.001$. Adam adaptiv olduğu üçün öyrənmə sürətinə SGD qədər həssas deyil və çox vaxt defolt seçim kimi işləyir.
+
+Adam ailəsinin digər üzvləri:
+
+- **AdaMax** — ikinci moment əvəzinə maksimum normadan istifadə edir. Bəzən daha sabitdir.
+- **NAdam** — Adam + Nesterov.
+- **<Term id="adamw" full />** — çəki azalmasını (5-ci dərs) qradiyentdən ayrı tətbiq edir. Adam-a ℓ₂ itkisi əlavə etsəniz, adaptiv miqyaslama requlyarlaşdırmanı zəiflədir. AdamW bunu düzəldir və bugün, xüsusən transformerlər üçün, ən geniş yayılmış optimizatordur.
+
+<Callout variant="tip">
+Adaptiv üsullar bəzi məsələlərdə momentumlu SGD-dən bir az **pis ümumiləşə** bilər. Nəticə qənaətbəxş deyilsə, yaxşı tənzimlənmiş SGD + Nesterov sınayın.
+</Callout>
+
+</Section>
+
+<Section id="simulation">
+
+Altı optimizatoru iki çətin funksiyada yarışdırın. Uzunsov dərədə ($0.05\theta_1^2 + 2\theta_2^2$) bir istiqamət digərindən 40 dəfə dikdir. Rozenbrok funksiyasında isə minimum dar, əyri dərənin dibindədir.
+
+<Demo id="optimizer-race" />
+
+</Section>
+
+<Section id="schedules">
+
+Hətta ən yaxşı optimizator da öyrənmə sürətinə həssasdır. Sabit $\eta$ ilə çətin seçim qarşısında qalırsınız: böyük $\eta$ ilə təlim sürətli gedir, lakin minimum ətrafında titrəyir; kiçik $\eta$ ilə dəqiqdir, lakin yavaşdır. Həll <Term id="learning-schedule" full />dir: təlim boyu $\eta$-nı dəyişmək.
+
+<Demo id="lr-schedules" />
+
+| Cədvəl | İdeya | PyTorch |
+|---|---|---|
+| Eksponensial | $\eta_t = \eta_0 \gamma^t$ | `ExponentialLR` |
+| Pilləli | Hər $k$ dövrdən bir $\eta$ azalır | `StepLR` |
+| <Term id="cosine-annealing" full /> | $\eta$ kosinus boyunca sıfıra enir | `CosineAnnealingLR` |
+| <Term id="warmup" full /> | İlk dövrlərdə $\eta$ sıfırdan qalxır | `LinearLR` + `SequentialLR` |
+| <Term id="one-cycle-scheduling" full /> | Əvvəl qalxır, sonra çox kiçik qiymətə enir | `OneCycleLR` (hər paketdə `step()`) |
+| Performansa görə | Validasiya itkisi dayandıqda $\eta$ azalır | `ReduceLROnPlateau` |
+
+**İsinmə** xüsusilə vacibdir. Təlimin əvvəlində çəkilər təsadüfidir və qradiyentlər böyük və qeyri-sabit ola bilər. Adam kimi adaptiv üsulların moment təxminləri də hələ etibarsızdır. Kiçik $\eta$ ilə başlamaq bu dövrdən təhlükəsiz keçməyə kömək edir.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch11.code.optimizers" />
+
+- **Uzunsov dərə:** SGD-yə 143 addım lazım oldu. Momentum 37, Nesterov isə cəmi 13 addımda çatdı. Adaptiv üsullar da 17–53 addımda çatdı.
+- **5 qatlı şəbəkə, 8 dövr:** SGD ($\eta = 0.01$) demək olar ki, öyrənmədi (0.149). Momentumla 0.807-yə, Adam ilə 0.969-a çatdı. Dərin şəbəkələrdə sürətli optimizatorun fərqi böyükdür.
+
+<PythonExample id="ch11.code.schedules" />
+
+- Bütün cədvəllər yaxşı işlədi (0.972–0.980). Eksponensial azalma bu məsələdə ən yaxşı nəticəni verdi.
+- **1cycle** maksimal sürətə həssasdır. Maks. $\eta = 0.2$ ilə təlim dağıldı (0.096), maks. $\eta = 0.1$ ilə isə 0.976 alındı. Maksimal $\eta$-nı öyrənmə sürəti axtarışı ilə tapın.
+
+</Section>
+
+<Section id="summary">
+
+- **Momentum** sürət toplayır, **Nesterov** isə qabağa baxaraq titrəmələri azaldır.
+- **AdaGrad**, **RMSProp** və **Adam** hər parametrin addımını ayrıca miqyaslayır. Adam = momentum + RMSProp + sürüşmə düzəlişi.
+- **AdamW** çəki azalmasını düzgün tətbiq edir və bu gün ən populyar seçimdir.
+- **Cədvəllər:** kosinus, isinmə + kosinus və 1cycle müasir standartlardır. ReduceLROnPlateau sadə və etibarlıdır.
+
+</Section>

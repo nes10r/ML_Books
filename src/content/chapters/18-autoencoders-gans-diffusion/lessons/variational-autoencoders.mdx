@@ -1,0 +1,88 @@
+<Section id="idea">
+
+Adi avtokodlayıcının dekodlayıcısı gizli koddan şəkil yaradır. Bəs təsadüfi kod versək, yeni rəqəm alacağıqmı? Adətən **yox**. Adi avtokodlayıcının gizli fəzası nizamsızdır: kodlar dağınıq yerləşir, aralarında böyük “boşluqlar” var. Boşluqdan götürülmüş kod mənasız şəkil verir.
+
+<Term id="variational-autoencoder" full /> (Kinqma və Vellinq, 2013) bunu düzəldən <Term id="generative-model" full />dir:
+
+1. Kodlayıcı tək kod deyil, **paylanma** qaytarır: hər gizli ölçü üçün orta $\boldsymbol{\mu}$ və standart kənarlaşma $\boldsymbol{\sigma}$. Praktikada sabitlik üçün $\log \boldsymbol{\sigma}^2$ qaytarılır.
+2. Kod bu paylanmadan **təsadüfi götürülür**.
+3. Dekodlayıcı koddan şəkli bərpa edir.
+4. İtkiyə əlavə həd gəlir: gizli paylanma standart normal $\mathcal{N}(\mathbf{0}, \mathbf{I})$ paylanmasına yaxın olmalıdır.
+
+Nəticədə gizli fəza **hamar və boşluqsuz** olur. Oxşar rəqəmlər yaxın yerləşir, aralıqdakı kodlar da mənalı şəkillər verir. Ən vacibi isə budur: $\mathcal{N}(\mathbf{0}, \mathbf{I})$-dən kod götürüb dekodlayıcıdan keçirsək, **yeni** rəqəm alırıq.
+
+</Section>
+
+<Section id="loss">
+
+VAE-nin itkisi iki həddən ibarətdir. Bu, “ELBO”-nun, yəni ehtimalın aşağı həddinin mənfi işarəlisidir:
+
+$$
+\mathcal{L} = \underbrace{\mathbb{E}_{q(\mathbf{z} \mid \mathbf{x})}\left[-\log p(\mathbf{x} \mid \mathbf{z})\right]}_{(1)} + \underbrace{\text{KL}\left(q(\mathbf{z} \mid \mathbf{x}) \,\Vert\, \mathcal{N}(\mathbf{0}, \mathbf{I})\right)}_{(2)}
+$$
+
+- **(1) Bərpa həddi:** şəkillər üçün piksel üzrə ikili çarpaz entropiya və ya MSE.
+- **(2) Nizamlama həddi** — <Term id="kl-divergence" full />. Diaqonal Qauss paylanması üçün qapalı düsturu var:
+
+$$
+\text{KL} = -\frac{1}{2}\sum_{j=1}^{d}\left(1 + \log \sigma_j^2 - \mu_j^2 - \sigma_j^2\right)
+$$
+
+Bərpa həddi kodları bir-birindən uzaqlaşdırmaq istəyir ki, şəkillər fərqlənsin. KL həddi isə onları sıfır ətrafında, vahid dispersiya ilə “sıxmaq” istəyir. Balans faydalı gizli fəza yaradır.
+
+**Problem:** təsadüfi nümunə götürmə əməliyyatından qradiyent keçmir. Həll <Term id="reparameterization-trick" full />sidir:
+
+$$
+\mathbf{z} = \boldsymbol{\mu} + \boldsymbol{\sigma} \odot \boldsymbol{\varepsilon}, \qquad \boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})
+$$
+
+Təsadüfilik qradiyent tələb etməyən $\boldsymbol{\varepsilon}$-yə köçürülür. $\boldsymbol{\mu}$ və $\boldsymbol{\sigma}$ isə adi diferensiallanan funksiyalardır.
+
+```python
+mu, logvar = self.enc(x).chunk(2, dim=-1)
+z = mu + torch.exp(0.5 * logvar) * torch.randn_like(mu)
+kl = -0.5 * (1 + logvar - mu ** 2 - logvar.exp()).sum() / len(x)
+```
+
+</Section>
+
+<Section id="generation">
+
+Öyrədilmiş VAE ilə:
+
+- **Generasiya:** $\mathbf{z} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ götürülür və dekodlayıcıdan keçirilir.
+- **İnterpolyasiya:** iki şəklin kodları arasında düz xətt boyunca addımlar atılır. Şəkil birindən digərinə hamar şəkildə “çevrilir”.
+- **Gizli arifmetika:** məsələn, “eynəkli üzlər”in kodlarının ortasından “eynəksiz üzlər”in ortasını çıxsaq, “eynək vektoru” alarıq. Onu istənilən üzə əlavə etmək olar.
+
+VAE-lərin zəif cəhəti: generasiya edilmiş şəkillər çox vaxt **bulanıq** olur. Səbəb bərpa itkisinin ortalama xarakteridir: model bir neçə mümkün detaldan əmin olmayanda onların ortasını verir. GAN-lar və diffuziya modelləri daha kəskin şəkillər yaradır. Lakin VAE-lər bu gün də vacibdir. Məsələn, Stable Diffusion-un piksellərlə gizli fəza arasındakı “tərcüməçisi” VAE-dir (5-ci dərs).
+
+**β-VAE** KL həddini $\beta \gt 1$ əmsalı ilə gücləndirir. Gizli ölçülər daha “ayrılmış” (disentangled) olur: biri qalınlığı, biri meyli təmsil edir. Bunun qarşılığında bərpa pisləşir.
+
+</Section>
+
+<Section id="discrete">
+
+**Diskret VAE-lər** (VQ-VAE, dVAE) kəsilməz gizli kod əvəzinə **öyrənilən lüğətdən** diskret tokenlərə uyğunlaşdırma edir. Hər şəkil yamağı ən yaxın “kod sözünə” çevrilir. Şəkil beləliklə token ardıcıllığına çevrilir. Belə tokenlər transformerlə dil kimi modelləşdirilə bilər. İlk DALL·E (Fəsil 16) və bir çox səs modeli məhz belə işləyir.
+
+</Section>
+
+<Section id="python">
+
+4 ölçülü gizli fəzası olan VAE rəqəmlər üzərində öyrədilir. Generasiya edilmiş rəqəmlər mətn şəklində göstərilir: boşluq, ·, + və # ağdan qaraya doğru intensivlikdir.
+
+<PythonExample id="ch18.code.vae" />
+
+- Bərpa itkisi 34.2-dən 20.8-ə enir. KL isə 0.9-dan 3.3-ə qalxır: model gizli fəzadan getdikcə daha çox istifadə edir. Dörd gizli ölçünün hamısı aktivdir, hər birinin KL-i ~0.65–0.91-dir.
+- $\mathcal{N}(\mathbf{0}, \mathbf{I})$-dən götürülmüş dörd kod tanınan rəqəmlər verir. Bunlar heç bir təlim şəklinin surəti deyil.
+- “0”-dan “1”-ə interpolyasiya: dairə tədricən daralır və şaquli xəttə çevrilir. Aralıq şəkillər də mənalıdır, bu, hamar gizli fəzanın əlamətidir.
+
+</Section>
+
+<Section id="summary">
+
+- **VAE** kodlayıcının çıxışı olan paylanmadan (μ, σ) kod götürür. İtki bərpa + KL-dir.
+- **Yenidən parametrləşdirmə** $\mathbf{z} = \boldsymbol{\mu} + \boldsymbol{\sigma} \odot \boldsymbol{\varepsilon}$ nümunə götürməni diferensiallanan edir.
+- KL cəzası gizli fəzanı hamar edir. $\mathcal{N}(\mathbf{0}, \mathbf{I})$-dən götürülmüş kodlar yeni nümunələr verir, interpolyasiya mənalıdır.
+- VAE şəkilləri bulanıqdır, lakin VAE-lər gizli diffuziya və diskret tokenləşdirmə (VQ-VAE) üçün vacib komponentdir.
+
+</Section>

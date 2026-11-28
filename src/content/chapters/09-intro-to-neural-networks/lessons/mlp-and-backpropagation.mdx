@@ -1,0 +1,89 @@
+<Section id="mlp">
+
+<Term id="multilayer-perceptron" full /> üç növ qatdan ibarətdir:
+
+- **giriş qatı** — əlamətlər; burada hesablama aparılmır;
+- bir və ya bir neçə <Term id="hidden-layer" full />;
+- **çıxış qatı** — proqnozlar.
+
+Hər qat <Term id="dense-layer" full />dır: onun hər neyronu əvvəlki qatın bütün neyronlarına bağlıdır. Bütün qatı matris şəklində yazmaq rahatdır:
+
+$$
+\mathbf{a}^{(l)} = \varphi\left(\mathbf{W}^{(l)} \mathbf{a}^{(l-1)} + \mathbf{b}^{(l)}\right)
+$$
+
+Burada $\mathbf{a}^{(0)} = \mathbf{x}$ girişdir, $\mathbf{W}^{(l)}$ qatın çəki matrisi, $\mathbf{b}^{(l)}$ sürüşmə vektoru, $\varphi$ isə aktivasiya funksiyasıdır. Məlumatın girişdən çıxışa doğru qatlar boyu axması **irəli keçid** adlanır.
+
+<Media id="ch09.media.mlp-architecture" />
+
+Çoxlu gizli qatı olan şəbəkə <Term id="deep-neural-network" full />dir. Dərin öyrənmə məhz belə şəbəkələri öyrənir.
+
+</Section>
+
+<Section id="activations">
+
+Perseptronun pilləli funksiyası öyrənmə üçün yaramır. Onun törəməsi hər yerdə sıfırdır, ona görə qradiyent enmə onunla işləyə bilmir. Bunun əvəzinə hamar (və ya demək olar ki, hamar) <Term id="activation-function" full /> istifadə olunur:
+
+| Funksiya | Düstur | Qiymətlər | Xüsusiyyət |
+|---|---|---|---|
+| Sigmoid | $\sigma(z) = 1 / (1 + e^{-z})$ | (0, 1) | Böyük $\lvert z \rvert$ üçün doyur və qradiyent itir |
+| tanh | $\tanh(z)$ | (−1, 1) | Sıfır ətrafında mərkəzləşib, adətən sigmoid-dən yaxşıdır |
+| <Term id="relu" full /> | $\max(0, z)$ | [0, ∞) | Sadə, sürətli; müsbət tərəfdə doymur |
+
+Niyə qeyri-xətti funksiya mütləqdir? İki xətti qatın kompozisiyası $\mathbf{W}_2(\mathbf{W}_1\mathbf{x}) = (\mathbf{W}_2\mathbf{W}_1)\mathbf{x}$ yenə xətti funksiyadır. Qeyri-xəttilik olmasa, 100 qatlı şəbəkə tək xətti modeldən güclü olmazdı. Qeyri-xətti aktivasiyalarla isə kifayət qədər böyük şəbəkə istənilən kəsilməz funksiyanı istənilən dəqiqliklə yaxınlaşdıra bilir. Bu, *universal yaxınlaşma teoremidir*.
+
+Fəsil 11-də daha müasir aktivasiyalarla tanış olacağıq: Leaky ReLU, ELU, GELU, Swish.
+
+</Section>
+
+<Section id="backprop">
+
+Şəbəkədə minlərlə, hətta milyardlarla çəki ola bilər. Qradiyent enmə üçün itkinin **hər bir çəkiyə görə** törəməsi lazımdır. Hər çəkini ayrıca bir az dəyişib itkinin necə dəyişdiyinə baxmaq mümkündür, lakin bu, çox yavaşdır. <Term id="backpropagation" full /> bütün qradiyentləri cəmi **iki keçidlə** hesablayır:
+
+1. **İrəli keçid.** Mini-paket şəbəkədən keçir. Hər qatın $\mathbf{z}$ və $\mathbf{a}$ qiymətləri yadda saxlanılır.
+2. **İtki.** Proqnozlar həqiqi cavablarla müqayisə olunur.
+3. **Geriyə keçid.** Çıxışdan başlayaraq <Term id="chain-rule" full /> ilə hər qatın “xəta siqnalı” hesablanır, $\boldsymbol{\delta}^{(l)} = \partial L / \partial \mathbf{z}^{(l)}$:
+
+$$
+\boldsymbol{\delta}^{(l)} = \left(\mathbf{W}^{(l+1)}\right)^{\intercal} \boldsymbol{\delta}^{(l+1)} \odot \varphi'\left(\mathbf{z}^{(l)}\right), \qquad \frac{\partial L}{\partial \mathbf{W}^{(l)}} = \boldsymbol{\delta}^{(l)} \left(\mathbf{a}^{(l-1)}\right)^{\intercal}, \qquad \frac{\partial L}{\partial \mathbf{b}^{(l)}} = \boldsymbol{\delta}^{(l)}
+$$
+
+4. **Qradiyent enmə addımı.** Bütün çəkilər qradiyentin əksinə dəyişdirilir.
+
+Sigmoid çıxış və çarpaz entropiya itkisi birlikdə çox sadə başlanğıc siqnalı verir: $\boldsymbol{\delta}^{(L)} = \hat{\mathbf{y}} - \mathbf{y}$.
+
+Bu üsul daha ümumi alqoritmin, yəni <Term id="reverse-mode-autodiff" full />ın xüsusi halıdır. PyTorch-da hər şey avtomatik baş verir (Fəsil 10). Yenə də mexanizmi bir dəfə əl ilə görmək çox faydalıdır.
+
+<Callout variant="warning">
+Çəkiləri **təsadüfi** başlatmaq vacibdir. Hamısı sıfır olsa, eyni qatın neyronları eyni qradiyenti alar və həmişə eyni qalar. Bu halda 100 neyronlu qat bir neyron kimi işləyər.
+</Callout>
+
+</Section>
+
+<Section id="simulation">
+
+Kiçik bir 2-2-1 şəbəkəsində hər rəqəmi görə bilərsiniz. “İrəli keçid” rejimində neyronların aktivasiyaları, “Geriyə keçid” rejimində isə δ siqnalları və hər çəkinin qradiyenti göstərilir.
+
+<Demo id="backprop" />
+
+Bir neçə addım atın: hədəf 1 olduqda çıxış 1-ə yaxınlaşır və itki azalır. Böyük öyrənmə sürəti ilə itki daha sürətli düşür. Lakin real şəbəkələrdə çox böyük addım itkinin dağılmasına səbəb olur.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch09.code.backprop" />
+
+- **Qradiyent yoxlaması:** analitik qradiyentlər mərkəzi fərq üsulu ilə hesablanmış ədədi qradiyentlərdən ən çox $4.7 \cdot 10^{-8}$ nisbi fərqlə ayrılır. Geriyə yayılma düzgün yazılıb.
+- Təlim zamanı itki 0.536-dan 0.056-ya enir. Test dəqiqliyi 500 dövrdə 0.980-ə çatır, sonra bir az aşağı düşür (0.977). Bu, overfitting-in ilk əlamətidir.
+
+</Section>
+
+<Section id="summary">
+
+- **MLP:** giriş, gizli və çıxış qatları. Hər qat $\varphi(\mathbf{W}\mathbf{a} + \mathbf{b})$ hesablayır.
+- **Qeyri-xətti aktivasiya** mütləqdir, onsuz şəbəkə xətti modeldir. Gizli qatlar üçün standart seçim **ReLU**-dur.
+- **Geriyə yayılma:** irəli keçid → itki → zəncir qaydası ilə geriyə keçid → qradiyent enmə.
+- Çəkilər **təsadüfi** başladılmalıdır. Qradiyent yoxlaması implementasiyanı yoxlamağın etibarlı yoludur.
+
+</Section>

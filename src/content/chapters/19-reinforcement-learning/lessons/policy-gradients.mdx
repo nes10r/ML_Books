@@ -1,0 +1,78 @@
+<Section id="idea">
+
+<Term id="policy-gradient" full /> üsullarında siyasət parametrləri $\theta$ olan neyron şəbəkədir: vəziyyəti alıb hər hərəkətin ehtimalını qaytarır, $\pi_\theta(a \mid s)$. Məqsəd gözlənilən qaytarımı maksimuma çatdırmaqdır:
+
+$$
+J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}\left[G(\tau)\right]
+$$
+
+Burada $\tau$ siyasətin oynadığı epizoddur (trayektoriya). Problem: $G$ mühitdən gəlir və mühit diferensiallanan deyil. Bəs $\theta$-ya görə qradiyenti necə tapaq?
+
+Niyə ehtimallı (stoxastik) siyasət? Çünki o, təbii kəşfiyyat verir: agent bəzən “ikinci ən yaxşı” hərəkəti də sınayır. Bundan əlavə, ehtimallar parametrlərə görə hamar dəyişir, bu da qradiyenti mümkün edir.
+
+</Section>
+
+<Section id="theorem">
+
+**Siyasət qradiyenti teoremi** (log-ehtimal hiyləsi) cavab verir:
+
+$$
+\nabla_\theta J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}\left[\sum_{t} \nabla_\theta \log \pi_\theta(a_t \mid s_t)\; G_t\right]
+$$
+
+Bunu belə oxumaq olar:
+
+- $\nabla_\theta \log \pi_\theta(a_t \mid s_t)$ — “$a_t$ hərəkətini daha ehtimallı etmək üçün parametrləri hansı istiqamətə dəyişməli”;
+- $G_t$ — bu hərəkətdən sonra nə qədər mükafat gəldi.
+
+Yüksək qaytarımlı hərəkətlərin ehtimalı artırılır, aşağı qaytarımlılarınkı azaldılır. Mühitin özünü diferensiallamağa ehtiyac yoxdur — yalnız siyasəti. Gözlənti isə oynanmış epizodlar üzrə ortalama ilə təxmin edilir.
+
+Bu təxminin **dispersiyası çox böyükdür**: eyni hərəkət şansdan asılı olaraq gah yaxşı, gah pis nəticə verə bilər. Dispersiyanı azaltmağın yolları:
+
+- **baza xətti** (baseline) çıxmaq: $G_t - b$. Ən sadəsi — qaytarımları normallaşdırmaq (ortanı çıxıb standart kənarlaşmaya bölmək). Belə ki, hərəkətlərin yarısı “yaxşı”, yarısı “pis” sayılır;
+- hər yeniləmədə çoxlu epizod istifadə etmək;
+- baza xətti kimi öyrənilən dəyər funksiyası $V(s)$ istifadə etmək. Bu, aktyor–tənqidçi üsuludur (5-ci dərs).
+
+</Section>
+
+<Section id="algorithm">
+
+<Term id="reinforce" full /> (Ronald Uilyams, 1992) bu teoremin ən birbaşa tətbiqidir:
+
+1. Cari siyasətlə bir neçə epizod oynayın. Hər addımda hərəkəti siyasətin paylanmasından **təsadüfi** seçin və $\log \pi_\theta(a_t \mid s_t)$-ni yadda saxlayın.
+2. Hər addım üçün endirimli qaytarımı $G_t$ hesablayın və normallaşdırın.
+3. İtki $\mathcal{L} = -\sum_t \log \pi_\theta(a_t \mid s_t)\, \hat{G}_t$. Onu minimallaşdırmaq qaytarımı artırmaq deməkdir.
+4. Bir qradiyent addımı atın və 1-ci addıma qayıdın.
+
+```python
+dist = torch.distributions.Categorical(logits=policy(obs))
+action = dist.sample()
+log_probs.append(dist.log_prob(action))
+# epizodlardan sonra:
+loss = -(torch.stack(log_probs) * normalized_returns).sum() / n_episodes
+```
+
+REINFORCE **siyasətə bağlı** (on-policy) alqoritmdir: hər yeniləmədən sonra köhnə epizodlar atılır, çünki onlar köhnə siyasətlə toplanıb. Bu, onu sadə, lakin **nümunə baxımından qeyri-səmərəli** edir: çoxlu epizod tələb edir.
+
+</Section>
+
+<Section id="python">
+
+32 neyronlu gizli qatı olan siyasət şəbəkəsi CartPole-u REINFORCE ilə öyrənir: hər iterasiyada 10 epizod, Adam, $\gamma = 0.99$.
+
+<PythonExample id="ch19.code.reinforce" />
+
+- İlk iterasiyada epizodlar orta hesabla 20.5 addım çəkir — təsadüfi siyasət səviyyəsi. 400 epizoddan sonra 289, 600 epizoddan sonra 473 addım.
+- Öyrədilmiş siyasət acgöz rejimdə 50 yeni epizodun **hamısında** maksimuma (500) çatır.
+- Əyri toxumdan çox asılıdır: başqa toxumla təlim daha yavaş gedə və ya müvəqqəti geriləyə bilər. Bu, siyasət qradiyentinin böyük dispersiyasının praktik təzahürüdür. Burada 800 epizod lazım oldu, halbuki 1-ci dərsdəki iki əlamətli əl qaydası heç bir təlim tələb etmirdi.
+
+</Section>
+
+<Section id="summary">
+
+- **Siyasət qradiyenti:** $\nabla J = \mathbb{E}\left[\sum_t \nabla \log \pi(a_t \mid s_t)\, G_t\right]$ — yüksək qaytarımlı hərəkətlərin ehtimalını artır.
+- Mühiti diferensiallamaq lazım deyil, yalnız siyasəti.
+- **REINFORCE:** epizod oyna → qaytarımları normallaşdır → $-\log \pi \cdot G$ itkisi ilə addım at.
+- Əsas çatışmazlıqlar: böyük dispersiya və nümunə baxımından qeyri-səmərəlilik. Baza xətti və tənqidçi bunu yüngülləşdirir.
+
+</Section>

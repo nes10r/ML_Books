@@ -1,0 +1,59 @@
+<Section id="outputs">
+
+Təsnifatda şəbəkənin gizli hissəsi eyni qalır. Dəyişən yalnız çıxış qatı və itkidir:
+
+| Tapşırıq | Çıxış neyronları | Çıxış aktivasiyası | İtki |
+|---|---|---|---|
+| İkili (spam / spam deyil) | 1 | Sigmoid | İkili çarpaz entropiya |
+| Çoxetiketli (hər etiket müstəqil) | Hər etiket üçün 1 | Sigmoid | İkili çarpaz entropiya, hər çıxış üçün |
+| Çoxsinifli (yalnız bir sinif) | Hər sinif üçün 1 | Softmax | Çarpaz entropiya |
+
+- **İkili təsnifat.** Tək sigmoid neyron müsbət sinfin ehtimalını verir. Bu, logistik reqressiyanın eynisidir, sadəcə əlamətləri gizli qatlar öyrənir.
+- **<Term id="multilabel-classification" full />.** Məsələn, e-poçt həm “təcili”, həm də “iş” ola bilər. Hər etiket üçün müstəqil sigmoid neyron qoyulur. Ehtimalların cəmi 1 olmaq məcburiyyətində deyil.
+- **Çoxsinifli təsnifat.** Hər nümunə dəqiq bir sinfə aiddir: rəqəm 0-dan 9-a qədərdir. Çıxış qatında 10 neyron və softmax olur. Bu, <Term id="softmax-regression" full />ın çoxqatlı versiyasıdır:
+
+$$
+\hat{p}_k = \frac{\exp(z_k)}{\sum_{j=1}^{K} \exp(z_j)}, \qquad L = -\sum_{k=1}^{K} y_k \log \hat{p}_k
+$$
+
+Bu itki <Term id="cross-entropy" full />dır. O, əmin, lakin səhv proqnozları çox ağır cəzalandırır: $\hat{p}$ sıfıra yaxınlaşdıqca $-\log \hat{p}$ sonsuzluğa gedir.
+
+</Section>
+
+<Section id="simulation">
+
+Bu laboratoriyada kiçik MLP brauzerdə **real** geriyə yayılma və Adam optimizatoru ilə öyrədilir. Adam ətraflı Fəsil 11-də izah olunur. Çıxış qatı tək sigmoid neyrondur və itki ikili çarpaz entropiyadır.
+
+<Demo id="nn-playground" />
+
+Bunları sınayın:
+
+1. **Aylar və dairələr** üçün bir gizli qatda 3–4 neyron kifayətdir.
+2. **Spiral** üçün 1×2 şəbəkə ilə başlayın. Sərhəd demək olar ki, düz qalır, bu underfitting-dir. 3 qat × 8 neyronla isə spiral “açılır”.
+3. **ReLU** qərar sərhədini sınıq xətlərdən qurur, **tanh** isə hamar əyrilərdən. Bu, aktivasiyanın formasının nəticəsidir.
+4. Öyrənmə sürəti çox kiçik olsa, təlim çox ləng gedir. Çox böyük olsa, itki əyrisi sıçrayışlı olur.
+
+</Section>
+
+<Section id="python">
+
+Üç tapşırığın hamısı eyni rəqəm şəkilləri üzərində, bir gizli qatda 64 neyronla.
+
+<PythonExample id="ch09.code.classification" />
+
+- **İkili** (“bu 5-dir?”): 1 çıxış neyronu, aktivasiya `logistic` (sigmoid). Dəqiqlik 0.996-dır.
+- **Çoxsinifli:** 10 çıxış, `softmax`, dəqiqlik 0.980. İlk şəkil (həqiqi sinif 1) üçün model 1-ə 0.808, 8-ə 0.158 ehtimal verir. Model əmin olmadığı halları açıq göstərir.
+- **Çoxetiketli:** 2 çıxış, hər biri sigmoid. Hər etiket üzrə dəqiqlik 0.978 və 0.98-dir.
+
+Scikit-Learn çıxış qatını hədəfin formasına görə **avtomatik** seçir. PyTorch-da isə bunu özümüz edəcəyik.
+
+</Section>
+
+<Section id="summary">
+
+- Çıxış qatını **tapşırıq** müəyyən edir: ikili → 1 sigmoid, çoxetiketli → bir neçə sigmoid, çoxsinifli → softmax.
+- Təsnifat üçün itki **çarpaz entropiyadır**.
+- Gizli qatlar sayəsində MLP istənilən formalı qərar sərhədi çəkə bilir. Kiçik şəbəkə underfit olur.
+- Rəqəmlər üzərində bir gizli qatlı MLP 98% dəqiqlik verir.
+
+</Section>

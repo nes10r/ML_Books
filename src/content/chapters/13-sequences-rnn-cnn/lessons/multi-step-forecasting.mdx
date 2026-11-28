@@ -1,0 +1,69 @@
+<Section id="strategies">
+
+Çox vaxt bir gün qabağı bilmək kifayət etmir. Metronun qatar cədvəlini, işçi növbələrini və təmir işlərini planlaşdırmaq üçün **iki həftəlik** proqnoz lazımdır. Bunun üç əsas yolu var.
+
+**(a) Proqnozu təkrarlamaq (iterativ).** 1 gün qabağa öyrədilmiş modeli istifadə edirik. Proqnozu girişin sonuna əlavə edib növbəti günü proqnozlaşdırırıq və bunu 14 dəfə təkrarlayırıq.
+
+- Üstünlüyü: bir model istənilən üfüq üçün işləyir.
+- Çatışmazlığı: hər addımın xətası növbəti addımın girişinə düşür və **xətalar toplanır**. Model təlimdə heç vaxt öz səhvlərini giriş kimi görməyib.
+
+**(b) Birbaşa çoxlu çıxış (ardıcıllıqdan-vektora).** Model bir keçiddə 14 ədəd qaytarır: `nn.Linear(hidden, 14)`. İtki bütün 14 gün üzrə hesablanır.
+
+- Xətalar toplanmır.
+- Hər üfüq üçün “öz” çəkiləri var.
+
+**(c) Ardıcıllıqdan-ardıcıllığa təlim.** Növbəti hissəyə baxın.
+
+Hansı strategiya seçilsə də, xəta **üfüqlə artır**: 14 gün sonranı proqnozlaşdırmaq sabahı proqnozlaşdırmaqdan həmişə çətindir. Ona görə metriki hər üfüq üçün ayrıca göstərmək faydalıdır.
+
+</Section>
+
+<Section id="seq2seq">
+
+Birbaşa strategiyada model yalnız **son** zaman addımında proqnoz verir. Deməli, bir pəncərə üçün cəmi bir “dərs” var. Ardıcıllıqdan-ardıcıllığa təlimdə isə model **hər zaman addımında** növbəti 14 günü proqnozlaşdırır:
+
+- addım 0-da: 1–14-cü günlər;
+- addım 1-də: 2–15-ci günlər;
+- …
+
+İtki bütün addımlar üzrə ortalanır. Bunun üstünlükləri:
+
+- Hər pəncərə $T$ dəfə çox qradiyent siqnalı verir.
+- Qradiyent təkcə son addımdan deyil, hər addımdan axır. Bu, təlimi sabitləşdirə və sürətləndirə bilər.
+
+```python
+class Seq2Seq(nn.Module):
+    def forward(self, X):
+        out = self.head(self.rnn(X)[0])        # (N, T, 14): hər addımda 14 proqnoz
+        return out if self.training else out[:, -1]
+```
+
+Test zamanı yalnız son addımın proqnozu istifadə olunur. Bu modeldə hər addımın çıxışı yalnız keçmişdən asılıdır. RNN səbəblidir, gələcəyi görmür, ona görə sızma yoxdur.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch13.code.multistep" />
+
+| Strategiya (14 gün, 2024) | Orta MAE | 1-ci gün | 7-ci gün | 14-cü gün |
+|---|---|---|---|---|
+| Mövsümi sadəlövh (son həftə × 2) | 30.62 | 31.72 | 30.71 | 30.81 |
+| (a) 1 günlük modeli təkrarlamaq | 28.97 | **20.09** | 29.79 | **32.71** |
+| (b) Birbaşa 14 çıxış | **26.02** | 21.82 | 27.05 | 27.22 |
+| (c) Seq2seq təlim | 26.44 | 22.58 | 26.62 | 28.09 |
+
+- **İterativ** üsul birinci gündə ən yaxşıdır, lakin xəta sürətlə toplanır. 14-cü gündə hətta sadəlövh proqnozdan pisdir: 32.71 vs 30.81.
+- **Birbaşa** üsulda xəta üfüq boyu daha az artır və ortada ən yaxşı nəticəni verir.
+- **Seq2seq** bu məlumatda birbaşa üsuldan yaxşı çıxmadı, fərq kiçikdir. Strategiyanın üstünlüyü məlumatdan və modeldən asılıdır. Həmişə validasiya ilə yoxlayın.
+
+</Section>
+
+<Section id="summary">
+
+- **İterativ:** bir model, lakin xətalar toplanır və uzaq üfüqdə pisləşir.
+- **Birbaşa (seq2vec):** model bütün üfüqü bir dəfəyə proqnozlaşdırır, xətalar toplanmır.
+- **Seq2seq təlim:** hər zaman addımında itki hesablanır, ona görə daha çox qradiyent siqnalı var. Lakin üstünlük zəmanətli deyil.
+- Xəta üfüqlə artır. Hər üfüq üçün metrik verin və sadəlövh əsasla müqayisə edin.
+
+</Section>

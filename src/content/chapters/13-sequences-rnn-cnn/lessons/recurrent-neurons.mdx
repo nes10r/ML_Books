@@ -1,0 +1,94 @@
+<Section id="neurons">
+
+Topa vurulan zərbəni görəndə onun hara uçacağını təxmin edirik. Dostumuzun cümləsini o bitirməmiş tamamlayırıq. Beynimiz daim gələcəyi proqnozlaşdırır və bunun üçün **ardıcıllıqlardan** istifadə edir. Ardıcıllıq məlumatı hər yerdədir: zaman sıraları (satış, sensor ölçmələri, sərnişin sayı), mətn, nitq, musiqi, video.
+
+İndiyə qədərki şəbəkələr **sabit ölçülü** giriş qəbul edirdi və yaddaşı yox idi. <Term id="recurrent-neuron" full /> isə hər zaman addımında iki giriş alır: cari girişi $\mathbf{x}_t$ və **özünün əvvəlki çıxışını** $\mathbf{h}_{t-1}$.
+
+$$
+\mathbf{h}_t = \tanh\left(\mathbf{W}_x^\intercal \mathbf{x}_t + \mathbf{W}_h^\intercal \mathbf{h}_{t-1} + \mathbf{b}\right)
+$$
+
+Bu neyronları bir qatda birləşdirsək, <Term id="recurrent-neural-network" full /> alarıq. Onu **zaman boyu açılmış** şəkildə təsvir etmək rahatdır: hər addım üçün bir surət çəkilir. Lakin bütün surətlər **eyni çəkiləri** paylaşır.
+
+<Media id="ch13.media.rnn-unrolled" />
+
+</Section>
+
+<Section id="memory">
+
+$\mathbf{h}_t$ bütün əvvəlki girişlərdən asılıdır. Ona görə neyron bir növ yaddaşa malikdir. Zaman addımları arasında vəziyyət saxlayan şəbəkə hissəsi <Term id="memory-cell" full /> adlanır.
+
+- **Sadə RNN neyronu** zəif yaddaş hüceyrəsidir. Adətən yalnız 10–20 addım əvvəlki məlumatı “xatırlayır”.
+- **LSTM və GRU** kimi hüceyrələr (5-ci dərs) xeyli uzun yaddaşa malikdir.
+
+Hüceyrənin vəziyyəti ($\mathbf{h}_t$) ilə çıxışı ($\hat{\mathbf{y}}_t$) eyni olmaya da bilər. LSTM-də onlar fərqlidir.
+
+</Section>
+
+<Section id="io">
+
+RNN girişin və çıxışın formasına görə dörd sxemdə işləyə bilər:
+
+| Sxem | Nümunə |
+|---|---|
+| **Ardıcıllıqdan-ardıcıllığa** | Zaman sırası: hər gün növbəti günü proqnozlaşdırmaq |
+| **Ardıcıllıqdan-vektora** | Sentiment analizi: rəy oxunur, sonda müsbət/mənfi |
+| **Vektordan-ardıcıllığa** | Şəkildən mətn təsviri: bir giriş, çoxlu söz |
+| **Kodlayıcı–dekodlayıcı** | Tərcümə: əvvəlcə bütün cümlə oxunur, sonra tərcümə yaradılır |
+
+Kodlayıcı–dekodlayıcı ilk sxemdən yaxşı işləyir. Tərcümədə cümlənin sonundakı söz əvvəlki sözlərin tərcüməsinə təsir edə bilər. Ona görə tərcüməyə başlamazdan əvvəl bütün cümləni “eşitmək” lazımdır (Fəsil 14). Bu sxemlərin hamısı geniş mənada <Term id="sequence-to-sequence" full /> modelləridir.
+
+</Section>
+
+<Section id="bptt">
+
+RNN-i öyrətmək üçün onu zaman boyu açırıq və adi geriyə yayılma tətbiq edirik. Bu, <Term id="backpropagation-through-time" full /> adlanır:
+
+1. İrəli keçid bütün ardıcıllıq boyunca aparılır.
+2. İtki istifadə olunan çıxışlar üzrə hesablanır. Ardıcıllıqdan-vektora sxemində yalnız son çıxış üzrə.
+3. Qradiyentlər zaman boyu geriyə axır.
+4. Çəkilər bütün addımlarda eyni olduğu üçün hər addımın qradiyenti **toplanır**.
+
+Burada problem yaranır. $t$ addımından 0-cı addıma qədər qradiyent hər addımda eyni matrisə və aktivasiyanın törəməsinə vurulur:
+
+$$
+\frac{\partial \mathbf{h}_t}{\partial \mathbf{h}_0} = \prod_{k=1}^{t} \frac{\partial \mathbf{h}_k}{\partial \mathbf{h}_{k-1}}
+$$
+
+Bu, Fəsil 11-dəki dərin şəbəkə probleminin eynisidir, sadəcə “dərinlik” burada zaman addımlarının sayıdır. Vuruqlar 1-dən kiçikdirsə, qradiyent **eksponensial sönür**, böyükdürsə, **partlayır**.
+
+</Section>
+
+<Section id="simulation">
+
+Bir rekurrent neyronu ($h_t = \tanh(w h_{t-1} + u x_t)$) zaman boyu açın. Gizli vəziyyətin necə dəyişdiyinə və qradiyentin zaman boyu necə söndüyünə baxın.
+
+<Demo id="rnn-unroll" />
+
+</Section>
+
+<Section id="pytorch">
+
+```python
+rnn = nn.RNN(input_size=1, hidden_size=32, num_layers=1, batch_first=True)
+X = torch.randn(16, 28, 1)        # (paket, zaman addımları, əlamətlər)
+out, h_n = rnn(X)
+out.shape                          # (16, 28, 32) — hər addımın çıxışı
+h_n.shape                          # (1, 16, 32) — son vəziyyət (qat başına)
+```
+
+- `batch_first=True` ilə giriş forması `(N, T, F)` olur.
+- `out` bütün addımların çıxışlarıdır. Ardıcıllıqdan-ardıcıllığa sxemi və ya növbəti RNN qatı üçün lazımdır.
+- Ardıcıllıqdan-vektora sxemi üçün yalnız son addım götürülür: `out[:, -1]`, ardınca `nn.Linear` başlığı.
+- `num_layers=2` — **dərin RNN**: birinci qatın bütün çıxışları ikinci qatın girişi olur.
+
+</Section>
+
+<Section id="summary">
+
+- **Rekurrent neyron** cari girişi və öz əvvəlki vəziyyətini alır. Çəkilər bütün addımlarda eynidir.
+- Dörd sxem var: ardıcıllıq↔ardıcıllıq, ardıcıllıq→vektor, vektor→ardıcıllıq, kodlayıcı–dekodlayıcı.
+- **Zaman boyu geriyə yayılma:** şəbəkə zaman boyu açılır və qradiyentlər addımlar üzrə toplanır.
+- Uzun ardıcıllıqlarda qradiyent sönür və ya partlayır. Bu, sadə RNN-in **qısa yaddaş** problemidir.
+
+</Section>

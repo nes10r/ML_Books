@@ -1,0 +1,103 @@
+<Section id="visual-cortex">
+
+Bir şəkilə baxanda pişiyi dərhal tanıyırıq. Bu, çox asan görünür, lakin kompüter üçün onilliklər boyu həll olunmayan məsələ idi. Çünki tanıma beynimizin şüurdan kənar, xüsusi görmə sistemlərində baş verir.
+
+1950–60-cı illərdə Devid Hubel və Torsten Vizel görmə qabığını öyrəndilər (Nobel mükafatı, 1981). Onların kəşfləri:
+
+- Görmə qabığının neyronlarının çoxu **lokal qəbul sahəsinə** malikdir: görmə sahəsinin yalnız kiçik bir hissəsinə reaksiya verir.
+- Bəzi neyronlar yalnız müəyyən istiqamətli **xətlərə** cavab verir: biri şaquli, digəri üfüqi xətlərə.
+- Yuxarı səviyyəli neyronlar aşağı səviyyəli neyronların çıxışlarını birləşdirir və daha **mürəkkəb naxışları** tanıyır.
+
+Bu ierarxik quruluş <Term id="convolutional-neural-network" full />nın ilham mənbəyi oldu. 1998-ci ildə Yan LeKun və həmkarlarının LeNet-5 şəbəkəsi əl yazısı rəqəmləri tanımaq üçün bank çeklərində istifadə olundu. 2012-ci ildə AlexNet ImageNet müsabiqəsində rəqibləri böyük fərqlə qabaqladı və dərin öyrənmə inqilabı başladı.
+
+Niyə adi tam bağlı şəbəkə şəkillər üçün yaramır? 100×100 rəngli şəkildə 30 000 giriş var. Birinci qatda 1 000 neyron olsa, 30 milyon çəki lazım gələr. Üstəlik, tam bağlı şəbəkə hər pikseli ayrıca əlamət kimi öyrənir. Pişik şəklin solunda öyrənilibsə, sağında onu tanımaq üçün yenidən öyrənməlidir.
+
+</Section>
+
+<Section id="convolution">
+
+<Term id="convolutional-layer" full />nın hər neyronu əvvəlki qatın yalnız kiçik, lokal sahəsinə bağlıdır. Məsələn, 3×3 piksellik sahəyə. Qatın bütün neyronları **eyni çəkilərdən** istifadə edir. Bu çəkilər <Term id="filter" full /> adlanır. Filtr şəkil üzərində sürüşdürülür və hər mövqedə hesablanır:
+
+$$
+z_{i,j} = b + \sum_{u=0}^{k_h - 1} \sum_{v=0}^{k_w - 1} \sum_{c=0}^{C - 1} x_{i \cdot s + u,\ j \cdot s + v,\ c} \cdot w_{u,v,c}
+$$
+
+Burada $s$ <Term id="stride" full />dir, yəni filtrin hər dəfə neçə piksel sürüşdüyü. Kənarlarda filtrin şəkildən “çıxmaması” üçün girişin ətrafına sıfırlar əlavə edilə bilər. Bu, <Term id="padding" full />dir. Çıxışın ölçüsü belə hesablanır:
+
+$$
+H_\text{out} = \left\lfloor \frac{H + 2p - k}{s} \right\rfloor + 1
+$$
+
+- **“valid”** ($p = 0$): doldurma yoxdur, çıxış kiçilir.
+- **“same”** ($p = \lfloor k/2 \rfloor$, $s = 1$): çıxış girişlə eyni ölçüdə qalır.
+- **Addım 2** çıxışın ölçüsünü təxminən yarıya endirir.
+
+İki vacib xüsusiyyət CNN-i güclü edir:
+
+1. **Lokal bağlantılar.** Hər neyron yalnız qonşu piksellərə baxır, ona görə parametrlər azdır.
+2. **Çəkilərin bölüşdürülməsi.** Eyni filtr bütün mövqelərdə tətbiq olunur. Şaquli xətti tanıyan filtr onu şəklin harasında olursa olsun tanıyır.
+
+Riyazi baxımdan bu əməliyyat əslində *çarpaz korrelyasiyadır*, çünki klassik konvolyusiyada filtr çevrilir. Lakin dərin öyrənmədə ona ənənəvi olaraq konvolyusiya deyilir. Filtrlər öyrənildiyi üçün bu fərqin praktiki əhəmiyyəti yoxdur.
+
+</Section>
+
+<Section id="filters">
+
+Hər filtr bir naxış aşkarlayır. Filtrin bütün mövqelərdə tətbiqi <Term id="feature-map" full /> yaradır. Xəritə həmin naxışın şəklin harasında olduğunu göstərir. Məsələn, şaquli kənar filtri:
+
+$$
+\mathbf{W} = \begin{pmatrix} 1 & 0 & -1 \\ 1 & 0 & -1 \\ 1 & 0 & -1 \end{pmatrix}
+$$
+
+Pəncərənin solu ilə sağı arasında parlaqlıq fərqi olan yerlərdə, yəni şaquli kənarlarda, güclü cavab verir. Həmcins sahələrdə isə cavab sıfıra yaxındır.
+
+Real konvolyusiya qatında **çoxlu filtr** olur, məsələn 32 və ya 64. Hər biri ayrıca əlamət xəritəsi yaradır. Çıxış 3 ölçülü tensordur: eni × hündürlüyü × xəritə sayı. Növbəti qatın filtrləri isə əvvəlki qatın **bütün** xəritələrinə eyni anda baxır. Rəngli şəkil üçün birinci qatın filtrinin forması 3×3×3-dür, çünki 3 rəng kanalı var. Filtrlərin qiymətlərini əl ilə seçmirik, şəbəkə onları təlim zamanı özü öyrənir.
+
+Dərin qatların neyronları girişin getdikcə daha böyük hissəsini “görür”. Bu, <Term id="receptive-field" full />dir. Birinci qatda 3×3, iki 3×3 qatdan sonra 5×5 və s. Ona görə yuxarı qatlar böyük və mürəkkəb naxışları tanıya bilir.
+
+<Media id="ch12.media.cnn-architecture" />
+
+</Section>
+
+<Section id="simulation">
+
+Filtri şəkil üzərində sürüşdürün. Sarı çərçivə filtrin cari mövqeyidir, əlamət xəritəsindəki sarı xana isə onun nəticəsidir.
+
+<Demo id="conv-explorer" />
+
+</Section>
+
+<Section id="pytorch">
+
+```python
+conv = nn.Conv2d(in_channels=3, out_channels=32, kernel_size=3, stride=1, padding="same")
+x = torch.randn(16, 3, 64, 64)   # (N, C, H, W)
+conv(x).shape                    # torch.Size([16, 32, 64, 64])
+conv.weight.shape                # (32, 3, 3, 3): (çıxış, giriş, h, w)
+```
+
+Parametr sayı $(k_h \cdot k_w \cdot C_\text{in} + 1) \cdot C_\text{out}$-dır. Şəklin ölçüsündən asılı deyil.
+
+**Yaddaş** isə başqa məsələdir. 64×64 ölçülü 32 əlamət xəritəsi hər şəkil üçün 131 072 ədəd deməkdir. Təlim zamanı bütün aralıq xəritələr geriyə yayılma üçün saxlanılır. CNN-lər GPU yaddaşını əsasən buna görə tələb edir (3-cü dərs).
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch12.code.conv" />
+
+- İki dövrlə yazılmış konvolyusiya `F.conv2d` ilə **tam eyni** nəticəni verir.
+- “0” rəqəmində şaquli kənarlar üstünlük təşkil edir: şaquli filtrin orta cavabı 1.366, üfüqi filtrinki 0.564-dür.
+- Çıxış forması düsturu bütün hallar üçün düzgün işləyir. Məsələn, $k = 3$, $s = 2$, $p = 1$ olduqda: 8×8 → 4×4.
+- 32×32×3 şəkildən 32 xəritə çıxaran konvolyusiya qatının cəmi **896** parametri var. Eyni ölçülü çıxış verən tam bağlı qatda isə **100 milyondan çox** parametr olardı.
+
+</Section>
+
+<Section id="summary">
+
+- **Konvolyusiya qatı:** lokal bağlantılar və bölüşdürülən çəkilər (filtrlər). Filtr şəkil üzərində sürüşür.
+- Çıxış ölçüsü: $\lfloor (H + 2p - k)/s \rfloor + 1$. “same” doldurma ölçünü saxlayır, addım 2 yarıya endirir.
+- Hər filtr bir **əlamət xəritəsi** yaradır. Dərin qatlarda qəbul sahəsi böyüyür və naxışlar mürəkkəbləşir.
+- Parametr sayı $(k_h k_w C_\text{in} + 1) C_\text{out}$-dır və şəklin ölçüsündən asılı deyil. Yaddaşı isə əsasən əlamət xəritələri tutur.
+
+</Section>

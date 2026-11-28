@@ -1,0 +1,84 @@
+<Section id="game">
+
+2014-cü ildə İan Qudfellou və həmkarları generativ modelləşdirməyə tamamilə yeni yanaşma təklif etdilər: iki şəbəkəni bir-birinə qarşı oynatmaq. Bu, <Term id="gan" full />dır:
+
+- **<Term id="generator" full />** təsadüfi küy vektorundan $\mathbf{z}$ nümunə yaradır: $\tilde{\mathbf{x}} = G(\mathbf{z})$. O, saxta pul çap edən saxtakara bənzəyir.
+- **<Term id="discriminator" full />** nümunənin real olma ehtimalını qiymətləndirir: $D(\mathbf{x}) \in (0, 1)$. O, saxta pulu tutan polisə bənzəyir.
+
+Oyunun məqsəd funksiyası:
+
+$$
+\min_G \max_D \ \mathbb{E}_{\mathbf{x} \sim p_\text{data}}\left[\log D(\mathbf{x})\right] + \mathbb{E}_{\mathbf{z}}\left[\log\left(1 - D(G(\mathbf{z}))\right)\right]
+$$
+
+Təlim iki fazanı növbələşdirir:
+
+1. **Diskriminatorun addımı:** real nümunələr “1”, saxta nümunələr “0” etiketi ilə ikili təsnifat. Generator dondurulur.
+2. **Generatorun addımı:** saxta nümunələr diskriminatordan keçirilir. Generator diskriminatorun onlara “1” deməsi istiqamətində yenilənir. Diskriminator dondurulur. Praktikada **doymayan** itki istifadə olunur: $\max \log D(G(\mathbf{z}))$. Orijinal itki təlimin əvvəlində, diskriminator çox əmin olanda, qradiyent vermir.
+
+Nəzəri olaraq tarazlıqda generator real paylanmanı tam təkrarlayır və diskriminator hər nümunəyə 0.5 deyir.
+
+</Section>
+
+<Section id="simulation">
+
+Ən sadə GAN: generator Qauss paylanmasıdır, cəmi iki parametri var (orta və σ). Diskriminator isə kvadratik logistik reqressiyadır. Hər iki şəbəkə brauzerdə real qradiyent addımları ilə öyrədilir.
+
+<Demo id="gan-1d" />
+
+</Section>
+
+<Section id="difficulties">
+
+GAN-lar inanılmaz dərəcədə kəskin şəkillər yaradır. Lakin onları öyrətmək çətinliyi ilə məşhurdur:
+
+- **<Term id="mode-collapse" full />.** Generator diskriminatoru aldadan bir neçə nümunə növü tapır və yalnız onları yaradır. Məsələn, yalnız “1” rəqəmini. Diskriminator buna uyğunlaşanda generator başqa bir növə “qaçır”, sonra o birinə… Müxtəliflik itir.
+- **Qeyri-sabitlik və salınımlar.** Bu, optimallaşdırma deyil, iki oyunçunun oyunudur. Parametrlər tarazlığa yaxınlaşmaq əvəzinə onun ətrafında fırlana bilər.
+- **Balans.** Diskriminator çox güclü olsa, generatora qradiyent çatmır. Çox zəif olsa, generator heç nə öyrənmir.
+- **Qiymətləndirmə çətinliyi.** İtki təlimin gedişini yaxşı əks etdirmir. Ona görə FID (*Fréchet Inception Distance*) kimi metriklər istifadə olunur: real və generasiya edilmiş şəkillərin əlamət paylanmalarını müqayisə edir.
+
+Kömək edən üsullar:
+
+- kiçik öyrənmə sürəti və Adam($\beta_1 = 0.5$);
+- spektral normallaşdırma;
+- etiket hamarlama;
+- **mini-paket ayrı-seçkiliyi** — diskriminator bütün paketin müxtəlifliyini görür;
+- **təcrübə təkrarı** — köhnə saxta nümunələr də göstərilir;
+- fərqli itkilər (WGAN).
+
+</Section>
+
+<Section id="architectures">
+
+| Model | Töhfə |
+|---|---|
+| **DCGAN** (2015) | Konvolyusiyalı GAN üçün qaydalar: pooling əvəzinə addımlı (transpozisiyalı) konvolyusiyalar, BatchNorm, generatorda ReLU, diskriminatorda Leaky ReLU |
+| **Şərtli GAN** | Generator və diskriminatora sinif etiketi verilir: “7 rəqəmi yarat” |
+| **WGAN, WGAN-GP** (2017) | Wasserstein məsafəsinə əsaslanan itki və qradiyent cəzası; təlim xeyli sabitdir, itki keyfiyyətlə əlaqəlidir |
+| **Pix2Pix, CycleGAN** | Şəkildən şəkilə tərcümə: eskizdən foto, yaydan qış; CycleGAN cütlənməmiş məlumatla işləyir |
+| **StyleGAN** (2018–2021) | Üslubun hər miqyasda ayrıca idarəsi, mütərəqqi böyümə; real olmayan insanların fotoreal üzləri |
+
+Bu gün şəkil generasiyasında GAN-ları əsasən **diffuziya modelləri** əvəz edib, çünki onlar daha sabit öyrənir və daha müxtəlifdir. GAN-lar isə sürətli, bir addımlı generasiyanın vacib olduğu yerlərdə (super-ayırdetmə, real vaxt) və diffuziya modellərinin distillyasiyasında istifadə olunur.
+
+</Section>
+
+<Section id="python">
+
+Klassik test: dairə üzərində 8 Qauss “rejimi”. Generator hər səkkizini əhatə edə biləcəkmi?
+
+<PythonExample id="ch18.code.gan" />
+
+- **Rejimlərin əhatəsi:** təlimin əvvəlində generator rejimlərin yalnız bir hissəsini (6–7/8) əhatə edir. Toxum 1-də 1 000-ci addımda rejimlərin sayı hətta **azalır** (7 → 6), bu, salınımların əlamətidir. 4 000 addımda hər üç toxumla 8 rejimin hamısı əhatə olunur.
+- **Keyfiyyət** (mərkəzə 0.2-dən yaxın nümunələr) 31–46%-dən 88–92%-ə qalxır.
+- Bu sadə məsələdə yaxşı tənzimlənmiş Adam ($\beta_1 = 0.5$, kiçik η) ilə tam rejim çöküşü baş vermədi. Tapşırıqda hiperparametrləri “pisləşdirib” onu özünüz yarada bilərsiniz.
+
+</Section>
+
+<Section id="summary">
+
+- **GAN:** generator saxta nümunə yaradır, diskriminator onları real nümunələrdən ayırır. Onlar növbə ilə öyrədilir.
+- Praktikada **doymayan** generator itkisi istifadə olunur.
+- Çətinliklər: **rejim çöküşü**, salınımlar, balans, qiymətləndirmə (FID).
+- DCGAN, şərtli GAN, WGAN, CycleGAN, StyleGAN. Bu gün şəkil generasiyasında əsasən diffuziya modelləri üstünlük təşkil edir.
+
+</Section>

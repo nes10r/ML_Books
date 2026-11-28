@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" font-family="Inter, system-ui, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Transformerləri sürətləndirmə üsullarının xəritəsi</title>
+<desc id="d">Dörd blok: daha az bit, daha ağıllı diqqət, daha kiçik model, avadanlığın daha yaxşı istifadəsi.</desc>
+<rect width="960" height="400" rx="20" fill="#ffffff"/>
+<rect x="30" y="60" width="212" height="290" rx="14" fill="#f8fafc" stroke="#4f46e5" stroke-width="2.5"/><text x="136" y="92" text-anchor="middle" font-size="15" font-weight="700" fill="#4f46e5">Daha az bit</text>
+<rect x="44" y="112" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="136" y="136" text-anchor="middle" font-size="11.5" fill="#0f172a">Qarışıq dəqiqlik (bf16/fp16)</text>
+<rect x="44" y="160" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="136" y="184" text-anchor="middle" font-size="11.5" fill="#0f172a">İtkinin miqyaslanması</text>
+<rect x="44" y="208" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="136" y="232" text-anchor="middle" font-size="11.5" fill="#0f172a">Kvantlaşdırma: int8, int4</text>
+<rect x="44" y="256" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="136" y="280" text-anchor="middle" font-size="11.5" fill="#0f172a">QLoRA, GPTQ, AWQ</text>
+<text x="136" y="335" text-anchor="middle" font-size="12" font-weight="600" fill="#4f46e5">yaddaş ↓  sürət ↑</text>
+<rect x="262" y="60" width="212" height="290" rx="14" fill="#f8fafc" stroke="#c2410c" stroke-width="2.5"/><text x="368" y="92" text-anchor="middle" font-size="15" font-weight="700" fill="#c2410c">Daha ağıllı diqqət</text>
+<rect x="276" y="112" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="368" y="136" text-anchor="middle" font-size="11.5" fill="#0f172a">KV-keş</text>
+<rect x="276" y="160" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="368" y="184" text-anchor="middle" font-size="11.5" fill="#0f172a">FlashAttention</text>
+<rect x="276" y="208" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="368" y="232" text-anchor="middle" font-size="11.5" fill="#0f172a">GQA / MQA</text>
+<rect x="276" y="256" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="368" y="280" text-anchor="middle" font-size="11.5" fill="#0f172a">Sürüşən pəncərə, PagedAttention</text>
+<text x="368" y="335" text-anchor="middle" font-size="12" font-weight="600" fill="#c2410c">hesablama ↓  yaddaş ↓</text>
+<rect x="494" y="60" width="212" height="290" rx="14" fill="#f8fafc" stroke="#16a34a" stroke-width="2.5"/><text x="600" y="92" text-anchor="middle" font-size="15" font-weight="700" fill="#16a34a">Daha kiçik model</text>
+<rect x="508" y="112" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="600" y="136" text-anchor="middle" font-size="11.5" fill="#0f172a">Bilik distillyasiyası</text>
+<rect x="508" y="160" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="600" y="184" text-anchor="middle" font-size="11.5" fill="#0f172a">Budama</text>
+<rect x="508" y="208" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="600" y="232" text-anchor="middle" font-size="11.5" fill="#0f172a">LoRA / PEFT adapterləri</text>
+<rect x="508" y="256" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="600" y="280" text-anchor="middle" font-size="11.5" fill="#0f172a">Kiçik açıq modellər</text>
+<text x="600" y="335" text-anchor="middle" font-size="12" font-weight="600" fill="#16a34a">parametr ↓</text>
+<rect x="726" y="60" width="212" height="290" rx="14" fill="#f8fafc" stroke="#0891b2" stroke-width="2.5"/><text x="832" y="92" text-anchor="middle" font-size="15" font-weight="700" fill="#0891b2">Avadanlığı tam istifadə</text>
+<rect x="740" y="112" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="832" y="136" text-anchor="middle" font-size="11.5" fill="#0f172a">Qradiyent toplama, nəzarət nöqtələri</text>
+<rect x="740" y="160" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="832" y="184" text-anchor="middle" font-size="11.5" fill="#0f172a">DDP, FSDP/ZeRO, tensor/konveyer</text>
+<rect x="740" y="208" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="832" y="232" text-anchor="middle" font-size="11.5" fill="#0f172a">Fasiləsiz paketləmə</text>
+<rect x="740" y="256" width="184" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0"/><text x="832" y="280" text-anchor="middle" font-size="11.5" fill="#0f172a">Spekulyativ dekodlama, torch.compile</text>
+<text x="832" y="335" text-anchor="middle" font-size="12" font-weight="600" fill="#0891b2">ötürmə qabiliyyəti ↑</text>
+<text x="480" y="36" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">Böyük modeli daha sürətli və ucuz etməyin dörd istiqaməti</text>
+<text x="480" y="382" text-anchor="middle" font-size="12" fill="#475569">Real sistemlər (məs. lokal LLM: int4 + KV-keş + FlashAttention + GQA) adətən hamısını birləşdirir</text>
+</svg>

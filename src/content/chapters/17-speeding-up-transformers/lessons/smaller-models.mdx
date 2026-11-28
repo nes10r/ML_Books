@@ -1,0 +1,84 @@
+<Section id="distillation">
+
+Böyük model dəqiqdir, lakin bahalıdır. Onun biliyini kiçik modelə “köçürmək” olarmı? <Term id="knowledge-distillation" full /> (Hinton və b., 2015) məhz bunu edir. Kiçik **tələbə** model böyük **müəllimin** proqnozlarını təqlid etməyi öyrənir:
+
+$$
+\mathcal{L} = \alpha \cdot T^2 \cdot \text{KL}\left(\text{softmax}(\mathbf{z}_T/T) \,\Vert\, \text{softmax}(\mathbf{z}_S/T)\right) + (1 - \alpha) \cdot \text{CE}(y, \mathbf{z}_S)
+$$
+
+Burada $\mathbf{z}_T$ müəllimin, $\mathbf{z}_S$ tələbənin logitləridir, $T$ temperaturdur ($T = 2$–$5$), $\alpha$ isə iki itkinin çəkisidir. Niyə **yumşaq** hədəflər? Müəllimin “bu 4-dür, lakin bir az 9-a da bənzəyir” kimi paylanması sinif oxşarlıqları haqqında məlumat daşıyır. Bu, sərt etiketdən xeyli zəngindir. Hinton bunu “qaranlıq bilik” adlandırıb. $T^2$ əmsalı qradiyentlərin miqyasını saxlayır.
+
+Distillyasiyanın əsas gücü **etiketsiz məlumatdadır**. Müəllim istənilən qədər mətn və ya şəkil üçün “etiket” yarada bilər. DistilBERT, kiçik Llama və Gemma modelləri, DeiT (Fəsil 16) məhz belə öyrədilib.
+
+</Section>
+
+<Section id="pruning">
+
+<Term id="pruning" full /> modelin az əhəmiyyətli hissələrini silir:
+
+- **Strukturlu olmayan budama:** ayrı-ayrı kiçik çəkilər sıfırlanır. Model seyrək olur, lakin adi GPU-larda seyrək matrislər sürət vermir. Bunun üçün xüsusi seyrəklik formatı lazımdır (məs. NVIDIA-nın 2:4 formatı).
+- **Strukturlu budama:** bütöv neyronlar, diqqət başları və ya qatlar silinir. Model həqiqətən kiçilir və sürətlənir, lakin keyfiyyət itkisi adətən daha çoxdur.
+
+Tipik proses belədir: öyrətmək → budamaq → yenidən öyrətmək. Bu, bir neçə dəfə təkrarlana bilər. *Lotereya bileti fərziyyəsinə* görə böyük şəbəkənin içində elə kiçik alt-şəbəkə var ki, onu təkbaşına öyrətmək eyni nəticəni verir.
+
+</Section>
+
+<Section id="lora">
+
+Böyük modeli yeni tapşırığa uyğunlaşdırmaq üçün bütün parametrləri incə tənzimləmək bahalıdır. Yaddaşda Adam vəziyyəti lazımdır və hər tapşırıq üçün modelin tam surətini saxlamaq gərəkdir. **Parametr baxımından səmərəli incə tənzimləmə** (PEFT) üsulları yalnız kiçik əlavə parametrləri öyrədir. Ən populyarı <Term id="lora" full />dır (Hu və b., 2021):
+
+$$
+\mathbf{h} = \mathbf{W}_0 \mathbf{x} + \frac{\alpha}{r} \mathbf{B}\mathbf{A}\mathbf{x}, \qquad \mathbf{A} \in \mathbb{R}^{r \times d_\text{in}},\ \mathbf{B} \in \mathbb{R}^{d_\text{out} \times r},\ r \ll d
+$$
+
+- $\mathbf{W}_0$ dondurulur. Yalnız aşağı ranqlı $\mathbf{A}$ və $\mathbf{B}$ öyrədilir. Məsələn, $d = 4096$, $r = 8$ olduqda qat başına parametrlər 16.8 M-dən 65 min-ə enir.
+- $\mathbf{B}$ sıfırdan başlayır. Başlanğıcda model tam olaraq orijinal modeldir.
+- Öyrədildikdən sonra $\mathbf{B}\mathbf{A}$ əsas çəkilərə **birləşdirilə** bilər. Proqnozda əlavə xərc yoxdur.
+- Bir əsas model üzərində onlarla kiçik adapter (hər tapşırıq üçün bir neçə MB) saxlamaq olar.
+
+Hipotez belədir: incə tənzimləmə zamanı çəkilərin dəyişməsinin “daxili ranqı” aşağıdır. Kiçik düzəliş kifayətdir, xüsusən yeni tapşırıq öncədən öyrədilmiş biliyə yaxın olduqda.
+
+```python
+# pip install peft   (Hugging Face)
+from peft import LoraConfig, get_peft_model
+model = get_peft_model(model, LoraConfig(r=8, lora_alpha=16, target_modules=["q_proj", "v_proj"]))
+model.print_trainable_parameters()     # məs. "trainable params: 4M || all params: 7B || 0.06%"
+```
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch17.code.small" />
+
+**Distillyasiya** (müəllim: 301 min parametr, test 0.971; tələbə: 2 410 parametr):
+
+| Tələbənin təlimi | Test |
+|---|---|
+| 200 etiketli şəkil, adi | 0.891 |
+| Eyni 200 şəkil + distillyasiya ($T = 4$, $\alpha = 0.7$) | 0.824 |
+| Müəllimin 898 etiketsiz şəkil üzrə proqnozları | **0.945** |
+
+Dürüst nəticə: bu kiçik məlumatda yalnız yumşaq hədəfləri əlavə etmək kömək **etmədi**. Çox kiçik tələbə və tənzimlənməmiş $T$ və $\alpha$ səbəb ola bilər (tapşırıqlarda yoxlayın). Müəllim **etiketsiz** şəkillər üçün “etiket” verəndə isə tələbə xeyli yaxşılaşdı. Distillyasiyanın praktikada güclü olmasının səbəbi budur.
+
+**LoRA** (yeni tapşırıq: rəngləri tərsinə çevrilmiş şəkillər, müəllim olduğu kimi 0.003 verir):
+
+| Üsul | Öyrədilən parametr | Test |
+|---|---|---|
+| LoRA, r = 4 | 8 488 (2.7%) | 0.721 |
+| LoRA, r = 16 | 33 952 (10.1%) | 0.781 |
+| Tam incə tənzimləmə | 301 066 | **0.976** |
+
+Burada tapşırıq orijinaldan **çox fərqlidir**: hər pikselin mənası tərsinə çevrilib. Aşağı ranqlı düzəliş kifayət etmir, ranqı artırmaq qismən kömək edir. Dil modellərində tipik LoRA tapşırıqları (yeni üslub, format, sahə bilikləri) öncədən öyrədilmiş biliyə daha yaxındır. Orada LoRA adətən tam incə tənzimləməyə çox yaxın nəticə verir.
+
+**Budama** (yenidən öyrətmədən): çəkilərin 50%-ni sıfırlamaq nəticəni dəyişmir (0.972). 80%-də 0.887, 95%-də 0.485 alınır. Yenidən öyrətmə itirilmiş dəqiqliyin xeyli hissəsini bərpa edərdi.
+
+</Section>
+
+<Section id="summary">
+
+- **Distillyasiya:** tələbə müəllimin yumşaq proqnozlarını təqlid edir. Ən güclü olduğu yer etiketsiz məlumatdır.
+- **Budama:** strukturlu olmayan budama seyrəklik verir, strukturlu budama real sürət. Budamadan sonra yenidən öyrətmək lazımdır.
+- **LoRA:** dondurulmuş $\mathbf{W}_0$ + aşağı ranqlı $\mathbf{B}\mathbf{A}$. Öyrədilən parametrlər çox azdır və proqnozda əlavə xərc yoxdur. Yaxın tapşırıqlarda çox effektivdir.
+
+</Section>

@@ -1,0 +1,103 @@
+<Section id="mlp">
+
+Xətti modeli MLP-yə çevirmək üçün qatları ardıcıl birləşdirmək kifayətdir. `nn.Sequential` modulları sıra ilə tətbiq edir:
+
+```python
+model = nn.Sequential(
+    nn.Linear(8, 50), nn.ReLU(),
+    nn.Linear(50, 50), nn.ReLU(),
+    nn.Linear(50, 50), nn.ReLU(),
+    nn.Linear(50, 1),
+)
+```
+
+Bu, Fəsil 9-dakı `MLPRegressor(hidden_layer_sizes=(50, 50, 50))`-in tam ekvivalentidir. Parametr sayı da eynidir: 5 601. Aktivasiyalar ayrıca modullardır. Çıxışda aktivasiya yoxdur, çünki məsələ reqressiyadır.
+
+</Section>
+
+<Section id="dataloader">
+
+Əvvəlki dərsdə hər addımda **bütün** təlim dəstindən istifadə etdik (paket qradiyent enmə). Böyük məlumatda bu, həm yavaş, həm də yaddaş baxımından mümkünsüzdür. Mini-paketlər lazımdır (Fəsil 4). PyTorch-da bunun üçün iki sinif var:
+
+- **`Dataset`** — nümunələrə indekslə çıxış verir. Tensorlar artıq yaddaşdadırsa, `TensorDataset(X, y)` kifayətdir.
+- **<Term id="dataloader" full />** — dataset-i paketlərə bölür. Hər dövrdə məlumatı qarışdıra (`shuffle=True`) və bir neçə prosesdə paralel yükləyə (`num_workers`) bilir.
+
+```python
+train_loader = DataLoader(TensorDataset(X_train, y_train), batch_size=32, shuffle=True)
+for epoch in range(n_epochs):
+    model.train()
+    for X_batch, y_batch in train_loader:
+        loss = loss_fn(model(X_batch), y_batch)
+        loss.backward()
+        optimizer.step()
+        optimizer.zero_grad()
+```
+
+Təlim dövrü indi iki səviyyəlidir: xarici dövr epoxalar, daxili dövr isə paketlər üzrə gedir. GPU istifadə olunursa, hər paket burada `.to(device)` ilə köçürülür.
+
+</Section>
+
+<Section id="evaluation">
+
+Validasiya və test üçün ayrıca funksiya yazmaq rahatdır:
+
+```python
+def evaluate(model, X, y):
+    model.eval()                 # Dropout/BatchNorm → test rejimi
+    with torch.no_grad():        # qraf qurulmur
+        return ((model(X) - y) ** 2).mean().sqrt().item()
+```
+
+İki detal vacibdir:
+
+- **`model.eval()` / `model.train()`.** Bəzi qatlar təlimdə və testdə fərqli işləyir (Dropout, BatchNorm, Fəsil 11). Təlim dövrünün başında `model.train()` çağırmağı unutmayın.
+- **Böyük validasiya dəstini** də paketlərlə qiymətləndirin və nəticələri toplayın, əks halda yaddaş çatmaya bilər. **TorchMetrics** kitabxanası bunu asanlaşdırır.
+
+</Section>
+
+<Section id="custom-modules">
+
+`nn.Sequential` yalnız düz zəncir qura bilir. Real arxitekturalar çox vaxt budaqlanır, birləşir və bir neçə giriş və ya çıxış alır. Belə hallar üçün öz <Term id="nn-module" full /> alt sinfinizi yazırsınız:
+
+```python
+class WideAndDeep(nn.Module):
+    def __init__(self, n_inputs, n_hidden=50):
+        super().__init__()
+        self.deep = nn.Sequential(nn.Linear(n_inputs, n_hidden), nn.ReLU(),
+                                  nn.Linear(n_hidden, n_hidden), nn.ReLU())
+        self.output = nn.Linear(n_inputs + n_hidden, 1)
+
+    def forward(self, X):
+        return self.output(torch.cat([X, self.deep(X)], dim=1))
+```
+
+Bu, <Term id="wide-and-deep" full /> arxitekturasıdır. **Geniş yol** girişləri birbaşa çıxışa ötürür və sadə xətti asılılıqları tutur. **Dərin yol** isə mürəkkəb qeyri-xətti nümunələri öyrənir. Qaydalar:
+
+- Qatlar `__init__`-də **atribut kimi** yaradılır, ona görə parametrləri avtomatik qeydiyyata alınır.
+- Hesablama `forward()`-da yazılır. Model `model(X)` ilə çağırılır, `model.forward(X)` ilə yox.
+
+Eyni yanaşma ilə daha çevik modellər də qurulur:
+
+- **Çoxlu giriş:** `forward(self, X_wide, X_deep)`. Məsələn, bəzi əlamətlər yalnız geniş yola, digərləri dərin yola verilir.
+- **Çoxlu çıxış:** `forward` bir neçə tensor qaytarır. Bu, eyni anda bir neçə tapşırıq üçün və ya requlyarlaşdırıcı köməkçi çıxış üçün istifadə olunur. Ümumi itki çəkili cəmdir, məsələn `0.9 * loss_main + 0.1 * loss_aux`.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch10.code.mlp" />
+
+- Ardıcıl MLP (5 601 parametr) 60 dövrdə test RMSE = **38.16** min AZN verdi. Fəsil 9-dakı Scikit-Learn-in nəticəsi 38.4 idi, çünki arxitektura eynidir.
+- Wide & Deep **iki dəfəyə yaxın az** parametrlə (3 059) 38.62 verdi, yəni demək olar ki, eyni nəticə.
+- Validasiya xətası birinci dövrdə ~180-dir və 20-ci dövrdə artıq ~40-a enir. Mini-paketlərlə model bir dövrdə 51 addım atır.
+
+</Section>
+
+<Section id="summary">
+
+- **`nn.Sequential`** ardıcıl modellər üçündür: Fəsil 9-dakı MLP 4 sətirə yazılır.
+- **`DataLoader`** mini-paketlər yaradır və məlumatı qarışdırır. Təlim dövrü epoxa və paket üzrə iki səviyyəlidir.
+- Qiymətləndirmədə **`model.eval()` + `torch.no_grad()`**, təlimdə **`model.train()`** çağırın.
+- Qeyri-ardıcıl arxitekturalar (Wide & Deep, çoxlu giriş və çıxış) **`nn.Module`** alt sinfi ilə yazılır.
+
+</Section>

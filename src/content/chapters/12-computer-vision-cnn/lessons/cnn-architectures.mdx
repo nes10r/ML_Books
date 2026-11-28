@@ -1,0 +1,127 @@
+<Section id="early">
+
+CNN arxitekturalarının tarixi əsasən **ImageNet** müsabiqəsi ilə bağlıdır (ILSVRC, 2010–2017). Orada 1 000 sinif üzrə 1.2 milyon şəkil təsnif edilirdi. Top-5 xətası, yəni düzgün cavabın ilk 5 proqnozda olmaması, illər boyu kəskin azaldı: 2011-də ~26%, 2017-də ~2.3%.
+
+**LeNet-5 (1998)** — Yan LeKun. Əl yazısı rəqəmlər üçün yaradılıb. Klassik [Conv → Pool] × 2 → tam bağlı qatlar quruluşu buradan gəlir. Aktivasiya kimi tanh istifadə olunurdu.
+
+**AlexNet (2012)** — Aleks Krijevski, İlya Sutskever və Cefri Hinton. ImageNet-də top-5 xətasını 26%-dən 17%-ə endirdi və hamını dərin öyrənməyə inandırdı. Yenilikləri:
+
+- daha dərin və geniş şəbəkə;
+- ReLU aktivasiyası;
+- dropout;
+- data augmentasiyası;
+- iki GPU-da təlim.
+
+</Section>
+
+<Section id="googlenet">
+
+**GoogLeNet (2014)** daha dərin, lakin AlexNet-dən ~10 dəfə az parametrli idi. Əsas ideyası **inception moduludur**. Eyni girişə paralel olaraq 1×1, 3×3 və 5×5 konvolyusiyalar və pooling tətbiq olunur, nəticələr kanallar boyu birləşdirilir. Şəbəkə müxtəlif miqyaslı naxışları eyni anda tutur.
+
+Gizli qəhrəman **1×1 konvolyusiyadır**. Fəza naxışı tanımır, lakin:
+
+- hər pikseldə kanallar arasında qarışdırma aparır;
+- kanalların sayını azaldır (darboğaz), ona görə sonrakı 3×3 və 5×5 konvolyusiyalar ucuzlaşır.
+
+Eyni il **VGGNet** sadəliyi ilə yadda qaldı: yalnız 3×3 konvolyusiyalar və 2×2 pooling, 16–19 qat.
+
+</Section>
+
+<Section id="resnet">
+
+**ResNet (2015)** — Kayminq He və həmkarları. Top-5 xətası 3.6% oldu, 152 qatla. Daha dərin şəbəkələr niyə əvvəllər öyrənmirdi? Qradiyent problemlərindən başqa, maraqlı bir müşahidə var idi: qat əlavə etdikcə hətta **təlim** xətası artırdı. Əlavə qatların ən azı “heç nə etməyi”, yəni eynilik funksiyasını öyrənə bilməsi gözlənilirdi, lakin optimallaşdırma buna nail ola bilmirdi.
+
+Həll <Term id="residual-connection" full />dır. Blokun girişi çıxışına birbaşa əlavə olunur:
+
+$$
+\mathbf{y} = F(\mathbf{x}) + \mathbf{x}
+$$
+
+- Blok yalnız **“fərqi”** (qalığı) $F(\mathbf{x}) = \mathbf{y} - \mathbf{x}$ öyrənir. Başlanğıcda $F \approx 0$ olur və blok eynilik funksiyasına yaxındır. Şəbəkə əvvəlcə dayaz kimi davranır, qatlar tədricən “işə düşür”.
+- Geriyə yayılmada qradiyent qısa yolla **birbaşa** aşağı qatlara axır.
+- Girişin və çıxışın forması fərqlidirsə, qısa yola addımı 2 olan 1×1 konvolyusiya qoyulur.
+
+Qalıq bağlantıları sonradan demək olar ki, bütün dərin arxitekturalara, o cümlədən transformerlərə (Fəsil 15) keçdi.
+
+</Section>
+
+<Section id="efficient">
+
+ResNet-dən sonra diqqət dəqiqlikdən **səmərəliliyə** keçdi:
+
+- **Xception** — <Term id="depthwise-separable-convolution" full />. Adi konvolyusiya fəza naxışlarını və kanallararası əlaqələri eyni anda öyrənir. Depthwise ayrıla bilən konvolyusiya bunu iki addıma bölür: hər kanala ayrıca 3×3 filtr (*depthwise*), sonra 1×1 konvolyusiya (*pointwise*). Parametrlər və hesablama dəfələrlə azalır.
+- **SENet** — *Squeeze-and-Excitation* bloku. Qlobal orta pooling ilə hər kanalın “xülasəsini” çıxarır, kiçik MLP ilə kanalların əhəmiyyətini öyrənir və xəritələri yenidən çəkiləndirir. Bu, bir növ kanal üzrə diqqət mexanizmidir.
+- **MobileNet** — mobil cihazlar üçün depthwise konvolyusiyalar və digər səmərəli bloklar.
+- **EfficientNet** — şəbəkənin dərinliyini, enini və giriş ölçüsünü **birlikdə** balanslı şəkildə miqyaslayır.
+- **ConvNeXt (2022)** — transformerlərin dizayn ideyalarını (böyük filtrlər, LayerNorm, GELU) klassik CNN-ə gətirdi. Göstərdi ki, yaxşı qurulmuş CNN vision transformerlərlə (Fəsil 16) rəqabət apara bilər.
+
+</Section>
+
+<Section id="choosing">
+
+Arxitekturanı seçərkən dəqiqlik, sürət və ölçü arasında balans axtarılır:
+
+| Ehtiyac | Seçim |
+|---|---|
+| Mobil, real vaxt | MobileNet, EfficientNet-B0 |
+| Yaxşı balans | ResNet-50, EfficientNet-B3, ConvNeXt-Tiny |
+| Maksimal dəqiqlik | Böyük ConvNeXt, EfficientNet-B7, vision transformerlər |
+
+**GPU yaddaşı.** Proqnoz zamanı yaddaşı əsasən model çəkiləri və bir qatın aktivasiyaları tutur. **Təlim** zamanı isə geriyə yayılma üçün **bütün** qatların aktivasiyaları saxlanılır. Bunlara qradiyentlər və optimizatorun vəziyyəti də əlavə olunur: Adam hər parametr üçün iki əlavə ədəd saxlayır. Təlim proqnozdan qat-qat çox yaddaş tələb edir. Yaddaş çatmırsa, bu üsullar kömək edir:
+
+- paket ölçüsünü azaltmaq və ya qradiyent toplamaq (Fəsil 10);
+- qarışıq dəqiqlik (`torch.autocast`, 16 bit);
+- **qradiyent checkpointing**, yəni aktivasiyaları saxlamayıb yenidən hesablamaq. Yaddaşa qənaət olunur, bunun qarşılığında vaxt artır.
+
+</Section>
+
+<Section id="pretrained">
+
+Böyük CNN-i sıfırdan öyrətmək günlər və ya həftələr çəkir. **TorchVision** ImageNet-də öyrədilmiş onlarla model təqdim edir:
+
+```python
+from torchvision.models import resnet50, ResNet50_Weights
+
+weights = ResNet50_Weights.DEFAULT          # ən yaxşı mövcud çəkilər (yükləmə tələb edir)
+model = resnet50(weights=weights).eval()
+preprocess = weights.transforms()           # modelin öyrədildiyi ön emal: ölçü, normallaşdırma
+probs = model(preprocess(img).unsqueeze(0)).softmax(dim=1)
+weights.meta["categories"][probs.argmax()]  # sinfin adı
+```
+
+Ön emal **vacibdir**. Şəkillər model öyrədilərkən olduğu kimi miqyaslanmalı və normallaşdırılmalıdır.
+
+**Köçürmə öyrənməsi** (Fəsil 11) şəkillərdə xüsusilə yaxşı işləyir, çünki aşağı qatların əlamətləri (kənarlar, teksturalar) demək olar ki, universaldır:
+
+```python
+model = resnet50(weights=weights)
+for p in model.parameters():
+    p.requires_grad = False                     # bütün qatları dondururuq
+model.fc = nn.Linear(model.fc.in_features, 5)   # 5 sinifli yeni başlıq
+# əvvəlcə yalnız model.fc öyrədilir, sonra yuxarı bloklar açılıb kiçik η ilə incə tənzimlənir
+```
+
+Əlavə imkanlar: **Hugging Face Hub**-da minlərlə görmə modeli var. `timm` kitabxanası yüzlərlə arxitektura və çəki təqdim edir.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch12.code.arch" />
+
+- `ResidualUnit` ilə yazdığımız ResNet-34-ün parametr sayı **TorchVision-unkı ilə tam eynidir**: 21 797 672. Arxitektura düzgündür.
+- Giriş bloku 224×224 şəkli 56×56-ya endirir: addımı 2 olan 7×7 konvolyusiya və maks-pooling.
+- MobileNet-V3-Small (2.5 M) ResNet-50-dən (25.6 M) 10 dəfə kiçikdir.
+- Depthwise ayrıla bilən konvolyusiya adi konvolyusiyadan **8.7 dəfə** az parametrlidir.
+- SE bloku cəmi 8 464 parametr əlavə edir və tensorun formasını dəyişmir.
+
+</Section>
+
+<Section id="summary">
+
+- **LeNet → AlexNet → GoogLeNet/VGG → ResNet:** daha dərin şəbəkələr, ReLU, dropout, augmentasiya, 1×1 konvolyusiyalar.
+- **Qalıq bağlantıları** ($\mathbf{y} = F(\mathbf{x}) + \mathbf{x}$) yüzlərlə qatlı şəbəkələrin təlimini mümkün etdi.
+- **Səmərəlilik:** depthwise ayrıla bilən konvolyusiya, SE, MobileNet, EfficientNet. ConvNeXt müasir CNN-dir.
+- **Öncədən öyrədilmiş modellər** (TorchVision, timm, HF Hub) və köçürmə öyrənməsi praktikada standart yanaşmadır. Ön emala diqqət edin.
+
+</Section>

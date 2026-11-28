@@ -1,0 +1,90 @@
+<Section id="bottleneck">
+
+Kodlayıcı–dekodlayıcının zəif nöqtəsi aydındır: giriş nə qədər uzun olursa olsun, hamısı **bir sabit ölçülü vektora** sıxılmalıdır. Uzun cümlədə əvvəlki sözlərin məlumatı itir. Dekodlayıcı isə hər addımda girişin konkret bir hissəsinə ehtiyac duyur: günün rəqəmlərini yazanda “on beş”-ə, ayı yazanda “mart”-a.
+
+İnsan tərcüməçi də belə işləyir. Bütün cümləni əzbərləyib sonra tərcümə etmir, hər hissəni yazarkən mətnin uyğun yerinə **baxır**.
+
+2014-cü ildə Dmitri Bahdanau, Kyunqhyun Ço və Yoşua Benjio bu ideyanı modelə gətirdilər: <Term id="attention-mechanism" full />. Bu, dərin öyrənmənin ən təsirli ixtiralarından biri oldu. Üç il sonra transformerlərin əsasına çevrildi (Fəsil 15).
+
+</Section>
+
+<Section id="mechanism">
+
+Diqqət mexanizmində kodlayıcı yalnız son vəziyyəti deyil, **bütün addımların çıxışlarını** saxlayır: $\mathbf{e}_1, \dots, \mathbf{e}_n$. Adətən kodlayıcı <Term id="bidirectional-rnn" full />dir, ona görə hər çıxış həm sol, həm sağ konteksti əhatə edir. Dekodlayıcının hər $t$ addımında:
+
+1. **Uyğunluq balları.** Dekodlayıcının vəziyyəti $\mathbf{z}_t$ hər kodlayıcı çıxışı ilə müqayisə olunur: $s_{t,i} = \text{bal}(\mathbf{z}_t, \mathbf{e}_i)$.
+2. **Diqqət çəkiləri.** Ballar softmax ilə ehtimallara çevrilir:
+
+$$
+\alpha_{t,i} = \frac{\exp(s_{t,i})}{\sum_{j=1}^{n} \exp(s_{t,j})}
+$$
+
+3. **Kontekst vektoru** kodlayıcı çıxışlarının çəkili ortasıdır:
+
+$$
+\mathbf{c}_t = \sum_{i=1}^{n} \alpha_{t,i}\, \mathbf{e}_i
+$$
+
+4. **Proqnoz.** Kontekst dekodlayıcının vəziyyəti ilə birləşdirilir və növbəti token proqnozlaşdırılır: $\hat{\mathbf{y}}_t = \text{softmax}(\mathbf{W} [\mathbf{z}_t ; \mathbf{c}_t])$.
+
+Hamısı diferensiallana biləndir, ona görə model hara “baxmağı” geriyə yayılma ilə **özü öyrənir**. Hansı sözün hansı rəqəmə uyğun gəldiyini heç kim göstərmir. Doldurma mövqelərinin balı $-\infty$ edilir, beləcə onlara diqqət düşmür.
+
+</Section>
+
+<Section id="variants">
+
+Uyğunluq balının iki klassik forması var:
+
+| Növ | Bal funksiyası | Xüsusiyyət |
+|---|---|---|
+| **Bahdanau** (additiv, 2014) | $\mathbf{v}^\intercal \tanh(\mathbf{W}_1 \mathbf{z}_{t-1} + \mathbf{W}_2 \mathbf{e}_i)$ | Kiçik tam bağlı şəbəkə. Dekodlayıcının əvvəlki vəziyyətindən istifadə edir |
+| **Luong** (multiplikativ, 2015) | $\mathbf{z}_t^\intercal \mathbf{e}_i$ və ya $\mathbf{z}_t^\intercal \mathbf{W} \mathbf{e}_i$ | Skalyar hasil. Daha sadə və sürətlidir, matris əməliyyatları ilə paralel hesablanır |
+
+Luong üslubu (`general`: $\mathbf{z}^\intercal \mathbf{W} \mathbf{e}$) təlimdə bütün addımlar üçün eyni anda hesablanır, bu da səmərəlidir. Skalyar hasil diqqəti transformerin “miqyaslanmış skalyar hasil diqqətinin” birbaşa sələfidir.
+
+Diqqətin əlavə bonusu **təfsir edilə bilməsidir**. Diqqət çəkiləri modelin hər addımda girişin hansı hissəsinə baxdığını göstərir. Ehtiyatlı olun: diqqət çəkiləri modelin “niyə” belə qərar verdiyinin tam izahı deyil, yalnız bir ipucudur.
+
+</Section>
+
+<Section id="simulation">
+
+Aşağıdakı matris Python-da öyrədilmiş real modeldən götürülüb. Sətirlər çıxış simvolları, sütunlar giriş simvollarıdır.
+
+<Demo id="attention-explorer" />
+
+Modelin özbaşına öyrəndiyi “alqoritmə” baxın:
+
+- ilin rəqəmləri ⟶ “iki min …” hissəsi;
+- ayın rəqəmləri ⟶ “mart”;
+- günün rəqəmləri ⟶ cümlənin əvvəli (“on beş”).
+
+Bu, insanın etdiyi uyğunlaşdırmanın eynisidir.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch14.code.attention" />
+
+| Model | Parametr | Tam uyğunluq | Uzun / qısa girişlər |
+|---|---|---|---|
+| Diqqətsiz (kiçik) | 127 598 | 0.362 | — |
+| Diqqətsiz (böyük) | 284 990 | 0.954 | 0.962 / 0.984 |
+| **Diqqətli** | 259 054 | **1.000** | **1.000 / 1.000** |
+
+- Diqqətli model test tarixlərinin **hamısını** düzgün çevirdi. Üstəlik, böyük diqqətsiz modeldən **daha az** parametrlə. Fərq yalnız tutumdan deyil, arxitekturadan gəlir.
+- Hər çıxış simvolu üçün diqqət demək olar ki, tam (çəki 1.00) bir yerə cəmlənib. Model girişlə çıxış arasında dəqiq uyğunluq öyrənib. “3” rəqəmi “mart”-a, “1” və “5” isə “on beş”-ə baxır.
+- Maraqlı detal: ayırıcı “-” üçün diqqət (0.50) iki yerə bölünüb. Bu simvol girişin heç bir konkret hissəsindən asılı deyil.
+
+</Section>
+
+<Section id="summary">
+
+- Diqqətsiz modelin darboğazı bütün girişin bir vektora sıxılmasıdır.
+- **Diqqət:** dekodlayıcı hər addımda bütün kodlayıcı çıxışlarına bal verir. Softmax çəkiləri ilə onların çəkili ortası **kontekst vektorudur**.
+- **Bahdanau** additiv bal istifadə edir, **Luong** skalyar hasil. Luong üslubu transformer diqqətinin sələfidir.
+- Tarix çevirmədə diqqət 100% nəticə verdi və təfsir edilə bilən uyğunlaşdırma öyrəndi.
+
+Fəsil 14-ü tamamladınız. Bilikləri yoxlamaq üçün [yekun testi](/exercises/ch14.quiz.final) həll edin. Növbəti fəsildə rekurrensiyadan tamamilə imtina edib yalnız diqqətə əsaslanan modellərə keçəcəyik: **transformerlərə**.
+
+</Section>

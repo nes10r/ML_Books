@@ -1,0 +1,71 @@
+<Section id="basics">
+
+<Term id="quantization" full /> çəkiləri (bəzən aktivasiyaları da) daha az bitli ədədlərlə saxlamaqdır: 8, 4, hətta 2 bit. Proqnoz zamanı çəkilər yenidən kəsr ədədlərinə çevrilir (dekvantlaşdırma) və ya hesablamalar birbaşa tam ədədlərlə aparılır.
+
+**Simmetrik (absmax) kvantlaşdırma:**
+
+$$
+s = \frac{\max \lvert w \rvert}{2^{b-1} - 1}, \qquad q = \text{round}\left(\frac{w}{s}\right), \qquad \hat{w} = s \cdot q
+$$
+
+int8 üçün $q \in [-127, 127]$-dir. Saxlanılan şeylər tam ədədlər $q$ və bir miqyas $s$-dir.
+
+**Asimmetrik (sıfır nöqtəli) kvantlaşdırma** qiymətlərin bütün diapazonundan istifadə edir. Bunun üçün minimum və maksimuma görə miqyas və “sıfır nöqtəsi” $z$ seçilir: $q = \text{round}(w/s) + z$. Bu üsul ReLU-dan sonrakı aktivasiyalar kimi asimmetrik paylanmalar üçün faydalıdır.
+
+Faydası: int8 fp16-dan iki dəfə, int4 isə dörd dəfə az yer tutur. Dekodlama yaddaş ötürmə sürəti ilə məhdudlaşdığından, az bayt həm də **sürət** deməkdir.
+
+</Section>
+
+<Section id="granularity">
+
+Bir miqyas nə qədər çox çəkiyə aiddirsə, kvantlaşdırma bir o qədər kobud olur. **Dənəvərlik** səviyyələri:
+
+- **tensor üzrə** — bütün matris üçün bir miqyas;
+- **kanal üzrə** — hər çıxış neyronu (sətir) üçün öz miqyası;
+- **qrup üzrə** — hər 32–128 ardıcıl çəki üçün öz miqyası. 4 bit üçün standartdır.
+
+**Aykırı qiymətlər** problemi: absmax-da miqyası ən böyük qiymət təyin edir. Böyük dil modellərində bəzi çəkilər və xüsusən aktivasiya kanalları digərlərindən onlarla dəfə böyük olur. Bir aykırı qiymət miqyası şişirdir və qalan çəkilər bir neçə səviyyəyə sıxışır. Qruplarla kvantlaşdırma aykırı qiymətin təsirini öz qrupu ilə məhdudlaşdırır. LLM.int8() kimi üsullar aykırı kanalları ayrıca 16 bitdə saxlayır.
+
+</Section>
+
+<Section id="simulation">
+
+512 çəki: bit sayını, miqyasın dənəvərliyini dəyişin və bir aykırı qiymət əlavə edin.
+
+<Demo id="quantization" />
+
+</Section>
+
+<Section id="methods">
+
+| Üsul | Nə edir |
+|---|---|
+| **Təlimdən sonra kvantlaşdırma** (PTQ) | Öyrədilmiş model birbaşa kvantlaşdırılır. Aktivasiyalar üçün kiçik kalibrləmə dəsti istifadə oluna bilər |
+| **Kvantlaşdırmanı nəzərə alan təlim** (QAT) | Təlim zamanı kvantlaşdırma simulyasiya olunur. Ən yaxşı keyfiyyət, lakin təlim tələb edir |
+| **GPTQ** | Qatları bir-bir kvantlaşdırır. Hər addımda yuvarlaqlaşdırma xətasını qalan çəkilərə paylayaraq kompensasiya edir (ikinci tərtib məlumatı ilə) |
+| **AWQ** | Aktivasiyalara görə ən vacib kanalları qoruyur: kvantlaşdırmadan əvvəl onları miqyaslayır |
+| **QLoRA** | Model 4 bitə (NF4 formatı) kvantlaşdırılır və dondurulur. Üzərində 16 bitli LoRA adapterləri öyrədilir. 65B modeli bir GPU-da incə tənzimləmək mümkün oldu |
+| **GGUF** (llama.cpp) | CPU və noutbuklarda işləmək üçün qrup üzrə kvantlaşdırılmış modellər formatı (Q4_K, Q8_0 və s.) |
+
+Praktik qayda: **int8** demək olar ki, keyfiyyət itkisi vermir. **4 bit** (qruplarla, GPTQ və ya AWQ ilə) böyük modellərdə az itki ilə 4 dəfə qənaətdir. **3 bit və aşağı** isə nəzərəçarpan itki verir. Kiçik modellər kvantlaşdırmaya böyüklərdən daha həssasdır.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch17.code.quant" />
+
+- **Təsadüfi matris:** int8 xətası ~1%-dir. int4 bütöv tensorla 19%, 64-lük qruplarla 11%-dir.
+- **Aykırı qiymət:** bir 1.0 qiyməti bütöv matrisin int8 xətasını **10 dəfə** artırır (1.0% → 11.2%). Qruplarla isə cəmi 0.7%-dir.
+- **MLP-nin çəkiləri:** 8 bit və 4 bitdə (qruplarla) test dəqiqliyi demək olar ki, dəyişmir: 0.982 → 0.980. 3 bitdə 0.978, 2 bitdə isə nəzərəçarpan şəkildə **0.889**-a düşür.
+- **PyTorch-un dinamik int8 kvantlaşdırması:** fayl ~4 dəfə kiçilir (1 179 KB → 302 KB), dəqiqlik dəyişmir. Aktivasiyaların miqyası proqnoz zamanı dinamik hesablanır.
+
+</Section>
+
+<Section id="summary">
+
+- **Kvantlaşdırma:** $q = \text{round}(w/s)$. Saxlanılan tam ədədlər və miqyaslardır. Yaddaş və dekodlama sürəti qazanılır.
+- **Dənəvərlik:** tensor → kanal → qrup. Qruplar aykırı qiymətlərin zərərini məhdudlaşdırır.
+- **Üsullar:** PTQ, QAT, GPTQ, AWQ, QLoRA, GGUF. int8 ≈ itkisiz, int4 böyük modellərdə yaxşıdır, 2–3 bit risklidir.
+
+</Section>

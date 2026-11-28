@@ -1,0 +1,75 @@
+<Section id="representations">
+
+Hansı ardıcıllığı yadda saxlamaq asandır: 40, 27, 82, 41, 124, 62, 31… yoxsa 50, 48, 46, 44, 42, 40…? İkincisi daha uzundur, lakin onu bir qayda ilə ifadə etmək olar: “50-dən başla, 2-2 azalt”. Qanunauyğunluq tapmaq məlumatı **sıxmağa** imkan verir.
+
+<Term id="autoencoder" full /> bunu avtomatik edir. O, iki hissədən ibarətdir:
+
+- **kodlayıcı** girişi kiçik ölçülü təsvirə çevirir. Bu təsvir <Term id="latent-space" full />da yerləşir;
+- **dekodlayıcı** həmin təsvirdən girişi bərpa edir.
+
+Model bərpa xətası (MSE və ya çarpaz entropiya) ilə öyrədilir. Hədəf girişin özüdür, etiket lazım deyil. Bu, öz-özünə nəzarətli öyrənmədir.
+
+Model sadəcə kopyalamağı niyə öyrənmir? Çünki ortada **darboğaz** var. 64 piksel 8 ədəddən keçməlidir. Model məlumatın ən vacib qanunauyğunluqlarını tapmağa məcburdur. Belə avtokodlayıcı *natamam* (undercomplete) adlanır.
+
+<Media id="ch18.media.generative-families" />
+
+Bu fəslin sonrakı mövzuları — VAE, GAN və diffuziya — bu ideyanı **generasiyaya** aparır. Məqsəd yeni, real görünən nümunələr yaratmaqdır.
+
+</Section>
+
+<Section id="pca-link">
+
+Ən sadə halı götürək. Aktivasiya funksiyası yoxdur, hər iki hissə xəttidir, itki MSE-dir. Belə **xətti avtokodlayıcı** <Term id="pca" full /> ilə eyni nəticəyə gəlir. Kodlayıcı məlumatı $k$ ölçülü alt fəzaya proyeksiya edir. Bərpa xətasını minimallaşdıran alt fəza isə ilk $k$ əsas komponentin əhatə etdiyi alt fəzadır (Fəsil 7).
+
+Bir fərq var: avtokodlayıcının oxları PCA komponentləri kimi ortonormal və dispersiyaya görə sıralanmış olmaya bilər. Lakin onların **əhatə etdiyi fəza** eynidir.
+
+Qeyri-xətti aktivasiyalar və gizli qatlar əlavə etsək, <Term id="stacked-autoencoder" full /> alarıq. O, əyri manifoldları da tuta bilir (Fəsil 7). Bu, PCA-nın qeyri-xətti ümumiləşdirməsidir.
+
+</Section>
+
+<Section id="simulation">
+
+Real rəqəmlər darboğazdan keçir. Gizli ölçünü 1-dən 40-a qədər dəyişin.
+
+<Demo id="ae-bottleneck" />
+
+</Section>
+
+<Section id="stacked">
+
+Çoxqatlı avtokodlayıcı adətən simmetrikdir. Məsələn, 64 → 32 → 8 → 32 → 64. Bəzən dekodlayıcının çəkiləri kodlayıcı çəkilərinin transpozu götürülür (*çəkilərin bağlanması*). Parametrlər yarıya enir və overfitting azalır.
+
+Tətbiqlər:
+
+- **Ölçünün azaldılması və vizuallaşdırma.** 2 ölçülü gizli kodlar qrafikdə göstərilir. Çox vaxt t-SNE-dən əvvəl ilk sıxılma kimi istifadə olunur.
+- **<Term id="anomaly-detection" full />.** Model normal məlumatı yaxşı bərpa etməyi öyrənir. Qeyri-adi nümunə (qüsurlu məhsul, saxta əməliyyat) pis bərpa olunur. Bərpa xətası anomaliya balıdır.
+- **Öncədən öyrətmə.** Kodlayıcı çoxlu etiketsiz məlumatda öyrədilir, sonra az etiketli tapşırıqda istifadə olunur (Fəsil 11).
+- **Sıxılma və axtarış.** Gizli kodlar oxşarlıq axtarışı üçün kompakt təsvirlərdir.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch18.code.data" />
+
+<PythonExample id="ch18.code.ae" />
+
+| Model (gizli ölçü 8) | Test MSE |
+|---|---|
+| PCA (8 komponent) | 0.0245 |
+| Xətti avtokodlayıcı | 0.0252 |
+| **Çoxqatlı avtokodlayıcı (ReLU)** | **0.0213** |
+
+- Xətti avtokodlayıcı PCA ilə demək olar ki, eyni xətanı verir. Alt fəzaları arasındakı orta kosinus 0.941-dir, 1 tam eyni fəza deməkdir. Qradiyent enmə PCA-nın tapdığı optimal fəzaya yaxınlaşıb.
+- Qeyri-xətti çoxqatlı avtokodlayıcı eyni darboğazda daha yaxşı bərpa edir.
+- **Anomaliya aşkarlanması:** 90° döndərilmiş rəqəmlərin bərpa xətası normal rəqəmlərdən ~10 dəfə böyükdür, ROC AUC 1.000-dir. Təsadüfi küy üçün AUC 0.997-dir. Model heç vaxt anomaliya görmədən onları tanıyır.
+
+</Section>
+
+<Section id="summary">
+
+- **Avtokodlayıcı:** kodlayıcı → darboğaz → dekodlayıcı. Bərpa xətası ilə etiketsiz öyrədilir.
+- **Xətti avtokodlayıcı ≈ PCA**: eyni alt fəzanı tapır. Çoxqatlı avtokodlayıcı qeyri-xətti ümumiləşdirmədir.
+- Tətbiqlər: ölçünün azaldılması, **anomaliya aşkarlanması** (bərpa xətası), öncədən öyrətmə, axtarış.
+
+</Section>

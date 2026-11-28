@@ -1,0 +1,101 @@
+<Section id="bert">
+
+Transformer tezliklə iki “yarıya” bölündü:
+
+- **Yalnız kodlayıcı** modellər mətni **anlamaq** üçündür: təsnifat, adlandırılmış obyektlərin tanınması (NER), semantik axtarış.
+- **Yalnız dekodlayıcı** modellər mətn **yaratmaq** üçündür (növbəti dərs).
+
+2018-ci ildə Google-un <Term id="bert" full /> modeli (*Bidirectional Encoder Representations from Transformers*) <Term id="encoder-only-transformer" full />ların gücünü göstərdi. O, təxminən bütün NLP anlama tapşırıqlarında yeni rekord qoydu.
+
+Arxitektura sadəcə transformer kodlayıcısıdır: BERT-Base-də 12 qat, $d = 768$, 12 baş, 110 milyon parametr var. Əsas xüsusiyyət **ikitərəflilikdir**: maska yoxdur, hər token həm solundakı, həm sağındakı bütün tokenləri görür. Sözün mənası bütün cümləyə görə təyin olunur: “**qala** divarı” və “evdə **qala** bilmədim”.
+
+Xüsusi tokenlər:
+
+- `[CLS]` hər mətnin əvvəlinə qoyulur. Onun son vəziyyəti bütün mətnin təsviri kimi təsnifat üçün istifadə olunur.
+- `[SEP]` iki cümləni ayırır.
+- `[MASK]` gizlədilmiş tokendir.
+
+</Section>
+
+<Section id="pretraining">
+
+BERT iki öz-özünə nəzarətli tapşırıqla, etiketsiz nəhəng korpusda (Vikipediya + kitablar) öncədən öyrədilib.
+
+**1. <Term id="masked-language-modeling" full /> (MLM).** Mətnin tokenlərinin 15%-i seçilir və model onları kontekstə görə bərpa etməlidir. Seçilmiş tokenlərlə bunlar edilir:
+
+- **80%**-i `[MASK]` ilə əvəz olunur;
+- **10%**-i təsadüfi tokenlə əvəz olunur;
+- **10%**-i dəyişmədən qalır.
+
+Niyə hamısı `[MASK]` deyil? `[MASK]` tokeni incə tənzimləmədə və real istifadədə heç vaxt görünmür. 80/10/10 qarışığı modeli hər tokenin təsvirini ciddi qurmağa məcbur edir, çünki hansı tokenin “şübhəli” olduğunu bilmir.
+
+**2. Növbəti cümlənin proqnozu (NSP).** İki cümlə verilir: B mətndə A-dan sonra gəlirmi? Sonrakı tədqiqatlar (RoBERTa) göstərdi ki, bu tapşırıq az fayda verir və ondan imtina olundu.
+
+Bu tapşırıqları həll etmək üçün model qrammatikanı, sözlərin mənasını və dünya haqqında xeyli bilik öyrənməlidir. Öyrəndikləri isə başqa tapşırıqlara köçürülür.
+
+</Section>
+
+<Section id="fine-tuning">
+
+Öncədən öyrədilmiş BERT-ə kiçik **başlıq** əlavə olunur və bütün model az etiketli məlumatla <Term id="fine-tuning" full />. Kiçik öyrənmə sürəti (məsələn, 2·10⁻⁵) və bir neçə dövr istifadə olunur.
+
+| Tapşırıq | Başlıq |
+|---|---|
+| Mətnin təsnifatı (sentiment, spam) | `[CLS]` vəziyyəti → tam bağlı qat |
+| Token təsnifatı (NER) | Hər token vəziyyəti → tam bağlı qat |
+| Cümlə cütü (oxşarlıq, məntiqi nəticə) | `[CLS] A [SEP] B` → tam bağlı qat |
+| Ekstraktiv sual-cavab | Hər token üçün “cavabın başlanğıcı/sonu” balı |
+
+Hugging Face ilə:
+
+```python
+# pip install transformers datasets   (model internetdən yüklənir)
+from transformers import AutoTokenizer, AutoModelForSequenceClassification, Trainer, TrainingArguments
+
+name = "bert-base-multilingual-cased"          # Azərbaycan dilini də əhatə edən çoxdilli model
+tok = AutoTokenizer.from_pretrained(name)
+model = AutoModelForSequenceClassification.from_pretrained(name, num_labels=2)
+args = TrainingArguments("out", learning_rate=2e-5, num_train_epochs=3, per_device_train_batch_size=16)
+trainer = Trainer(model=model, args=args, train_dataset=train_ds, eval_dataset=valid_ds)
+trainer.train()
+```
+
+</Section>
+
+<Section id="others">
+
+BERT-dən sonra onlarla kodlayıcı model yarandı:
+
+| Model | Əsas ideya |
+|---|---|
+| **RoBERTa** | Daha çox məlumat, daha uzun təlim, NSP-siz, dinamik maskalama |
+| **DistilBERT** | Bilik distillyasiyası: 40% kiçik, 60% sürətli, keyfiyyətin ~97%-i qalır |
+| **ALBERT** | Qatlar arasında çəkilərin bölüşdürülməsi və yerləşdirmələrin faktorlaşdırılması — xeyli az parametr |
+| **ELECTRA** | Maskanı bərpa etmək əvəzinə hər tokenin “dəyişdirilib-dəyişdirilmədiyini” təyin etmək; daha səmərəli öyrətmə |
+| **DeBERTa** | Məzmun və mövqenin ayrıca diqqəti; bir çox meyarda ən güclü kodlayıcılardan |
+| **XLM-RoBERTa** | 100 dildə öyrədilmiş çoxdilli model (Azərbaycan dili də daxil) |
+
+**Cümlə yerləşdirmələri** (Sentence-BERT və müasir yerləşdirmə modelləri) kodlayıcıdan bütöv cümlə və ya sənəd üçün vektor çıxarır. Oxşar mənalı mətnlərin vektorları yaxın olur. Bu, semantik axtarışın və RAG sistemlərinin (5-ci dərs) əsasıdır.
+
+</Section>
+
+<Section id="python">
+
+Kiçik BERT tipli kodlayıcını (3 qat, $d = 128$) platformanın dərs mətnlərində MLM ilə öyrədirik. Lüğət söz səviyyəlidir: korpusda ən azı 3 dəfə rast gəlinən 1 457 söz.
+
+<PythonExample id="ch15.code.bert" />
+
+- Maskalanmış sözlərin **11.4%**-i tam düzgün proqnozlaşdırılır. Həmişə ən tez-tez rast gəlinən sözü (“və”) deyən model cəmi 3.8% verir. Kiçik korpus və kiçik model üçün bu, yaxşı nəticədir.
+- Proqnozlar mənalıdır: “model təlim **[MASK]** üzərində öyrədilir” → “dəsti”; “qərar **[MASK]** dərinliyi” → “ağacı” (0.68 ehtimalla). Model kontekstdən istifadə edir: hər iki tərəfdəki sözlərə baxır.
+- Real BERT milyardlarla sözdə öyrədilir və bu tapşırıqda xeyli yaxşıdır. Əsas dəyəri isə proqnozlar deyil, öyrəndiyi **təsvirlərdir**.
+
+</Section>
+
+<Section id="summary">
+
+- **BERT** ikitərəfli transformer kodlayıcısıdır. `[CLS]`, `[SEP]`, `[MASK]` tokenlərindən istifadə edir.
+- **MLM:** tokenlərin 15%-i seçilir (80% `[MASK]`, 10% təsadüfi, 10% dəyişməz) və kontekstdən bərpa olunur.
+- **İncə tənzimləmə:** kiçik başlıq + kiçik öyrənmə sürəti. Təsnifat, NER, sual-cavab üçün istifadə olunur.
+- Varisləri: RoBERTa, DistilBERT, ALBERT, ELECTRA, DeBERTa, çoxdilli XLM-R. Cümlə yerləşdirmələri axtarış üçündür.
+
+</Section>

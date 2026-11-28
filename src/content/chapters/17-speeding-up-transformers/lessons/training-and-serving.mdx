@@ -1,0 +1,58 @@
+<Section id="single-gpu">
+
+Bir GPU-dan maksimum faydanı almaq üçün bir neçə sadə üsul var:
+
+- **<Term id="gradient-accumulation" full />.** İstədiyiniz paket yaddaşa sığmırsa, onu $k$ kiçik paketə bölün. Hər birinin qradiyentini toplayın (`backward()` qradiyentləri onsuz da toplayır, Fəsil 10) və $k$ addımdan bir `optimizer.step()` çağırın. Nəticə böyük paketlə eynidir. Yalnız BatchNorm kimi paketdən asılı qatlar fərqli davranır. İtkini $k$-ya bölməyi unutmayın.
+- **<Term id="gradient-checkpointing" full />.** Aktivasiyaların yalnız bir hissəsi saxlanılır, qalanı geriyə keçiddə yenidən hesablanır. Aktivasiya yaddaşı kəskin azalır, hesablama ~30% artır. PyTorch-da `torch.utils.checkpoint`.
+- **Qarışıq dəqiqlik** (1-ci dərs) və **8 bitli optimizatorlar.** Adam-ın vəziyyəti int8-də saxlanılır.
+- **`torch.compile`** əməliyyatları birləşdirib yaddaş trafikini azaldır (Fəsil 10).
+- **Məlumat yükləmə:** `DataLoader(num_workers=..., pin_memory=True)`. GPU məlumat gözləməməlidir.
+
+</Section>
+
+<Section id="multi-gpu">
+
+Model və ya məlumat bir GPU üçün böyükdürsə, iş bölünür. Bunun üçün <Term id="model-parallelism" full /> üsulları var:
+
+| Üsul | İdeya | Nə vaxt |
+|---|---|---|
+| **Məlumat paralelliyi** (DDP) | Hər GPU-da modelin tam surəti, hər biri paketin öz hissəsini emal edir, qradiyentlər ortalanır (all-reduce) | Model bir GPU-ya sığır |
+| **FSDP / ZeRO** | Parametrlər, qradiyentlər və optimizator vəziyyəti GPU-lar arasında **parçalanır**, lazım olan anda toplanır | Model + vəziyyət bir GPU-ya sığmır |
+| **Tensor paralelliyi** | Hər qatın matrisləri GPU-lar arasında bölünür (məs. diqqət başları) | Çox böyük qatlar, sürətli GPU əlaqəsi |
+| **Konveyer paralelliyi** | Qatlar ardıcıl GPU-lara paylanır, mikro-paketlər konveyer kimi axır | Çox dərin modellər, çoxlu qovşaq |
+
+Ən böyük modellər bu üsulların hamısını birlikdə istifadə edir (“3D paralellik”). PyTorch-da `DistributedDataParallel`, `FullyShardedDataParallel` var. DeepSpeed və Hugging Face Accelerate kimi kitabxanalar bunu asanlaşdırır.
+
+</Section>
+
+<Section id="serving">
+
+Modeli istifadəçilərə xidmət üçün işlədəndə məqsəd həm **gecikmə** (bir cavabın sürəti), həm də **ötürmə qabiliyyəti** (saniyədə ümumi token sayı) olur:
+
+- **Paketləmə.** Dekodlama yaddaşla məhdudlaşdığından, çəkiləri bir dəfə oxuyub çoxlu istifadəçinin tokenlərini eyni anda hesablamaq demək olar ki, “pulsuzdur”. **Fasiləsiz paketləmə** (continuous batching) bitən sorğunun yerinə dərhal yenisini əlavə edir.
+- **PagedAttention** (vLLM) KV-keşi səhifələrlə idarə edir. Yaddaş itkisi azalır, daha çox sorğu eyni anda xidmət alır.
+- **Kvantlaşdırma** (2-ci dərs) çəkiləri və KV-keşi kiçildir.
+- **<Term id="speculative-decoding" full />.** Kiçik, sürətli **qaralama** modeli $k$ token təklif edir. Böyük model onların hamısını **bir keçiddə** yoxlayır, çünki paralel emal prefill kimidir. Hər təklif olunmuş token $\min(1, p/q)$ ehtimalı ilə qəbul edilir. Burada $p$ böyük, $q$ isə kiçik modelin ehtimalıdır. İlk rədddə token düzəldilmiş paylanmadan, $\max(0, p - q)$-dən seçilir. Bu qayda çıxışın paylanmasını **dəqiq** böyük modelinki kimi saxlayır. Qaralama model nə qədər oxşardırsa, bir çağırışa bir o qədər çox token düşür.
+- **Xidmət mühərrikləri:** vLLM, TensorRT-LLM, SGLang; lokal istifadə üçün llama.cpp və Ollama.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch17.code.spec" />
+
+- Böyük modelin bir çağırışına orta hesabla **1.88** (k = 1), **4.01** (k = 4), **5.85** (k = 8) token düşür. Tokenlərin çoxu qəbul olunur, rədd olunanda belə bir düzəldilmiş token alınır.
+- **Paylanma dəyişmir:** 200 min tokenlik nümunədə empirik keçid ehtimalları böyük modelin cədvəlindən ən çox 0.012 fərqlənir, yəni statistik küy həddindədir. Qaralama modelinin öz cədvəli isə 0.433-ə qədər fərqlənir. Qaralama model yalnız **sürəti** təyin edir, keyfiyyəti yox.
+- k böyüdükcə qazanc azalır: sonrakı təkliflərin qəbul ehtimalı ardıcıl kiçilir. Optimal k qaralama modelinin dəyərindən və oxşarlığından asılıdır.
+
+</Section>
+
+<Section id="summary">
+
+- **Bir GPU:** qradiyentlərin toplanması, nəzarət nöqtələri, qarışıq dəqiqlik, `torch.compile`.
+- **Çoxlu GPU:** DDP (surətlər), FSDP/ZeRO (vəziyyətin parçalanması), tensor və konveyer paralelliyi.
+- **Xidmət:** fasiləsiz paketləmə, PagedAttention, kvantlaşdırma və **spekulyativ dekodlama**. Sonuncu böyük modelin paylanmasını dəyişmədən onu bir neçə dəfə sürətləndirir.
+
+Fəsil 17-ni tamamladınız. Bilikləri yoxlamaq üçün [yekun testi](/exercises/ch17.quiz.final) həll edin.
+
+</Section>

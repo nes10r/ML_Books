@@ -1,0 +1,92 @@
+<Section id="manual">
+
+PyTorch-u öyrənməyin ən yaxşı yolu tanış modeldən başlamaqdır. Xətti reqressiyanı Bakı mənzilləri üzərində iki dəfə quracağıq: əvvəlcə yalnız tensorlar və autograd ilə, sonra isə PyTorch-un yüksək səviyyəli alətləri ilə.
+
+**Aşağı səviyyəli versiya:**
+
+```python
+w = torch.randn(n_features, 1, requires_grad=True)
+b = torch.zeros(1, requires_grad=True)
+for epoch in range(200):
+    loss = ((X_train @ w + b - y_train) ** 2).mean()   # irəli keçid + MSE
+    loss.backward()                                    # qradiyentlər
+    with torch.no_grad():
+        w -= lr * w.grad                               # qradiyent enmə addımı
+        b -= lr * b.grad
+        w.grad.zero_()
+        b.grad.zero_()
+```
+
+Bu, Fəsil 4-dəki paket qradiyent enmənin eynisidir. Fərq yalnız ondadır ki, törəməni artıq özümüz yazmırıq. Əlamətlər standartlaşdırılıb. Hədəf `(N, 1)` formasındadır, ona görə yayımlama tələsinə düşmürük.
+
+</Section>
+
+<Section id="high-level">
+
+Real modellərdə yüzlərlə parametr tensoru olur və onları əl ilə idarə etmək olmaz. PyTorch üç alət təqdim edir:
+
+- **`torch.nn` modulları.** `nn.Linear(8, 1)` çəki matrisini və sürüşməni özü yaradır, ağıllı şəkildə başladır və <Term id="nn-module" full /> kimi qeydiyyata alır.
+- **İtki funksiyaları:** `nn.MSELoss()`, `nn.HuberLoss()`, `nn.CrossEntropyLoss()`…
+- **<Term id="optimizer" full />lar** (`torch.optim`): `SGD`, `Adam`, `AdamW`… Hamısı `model.parameters()` ilə yaradılır.
+
+```python
+model = nn.Linear(n_features, 1)
+optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+mse = nn.MSELoss()
+```
+
+</Section>
+
+<Section id="loop">
+
+Bütün PyTorch təlimlərinin ürəyi eyni beş sətirlik <Term id="training-loop" full />dur:
+
+```python
+for epoch in range(n_epochs):
+    y_pred = model(X_train)          # 1. irəli keçid
+    loss = mse(y_pred, y_train)      # 2. itki
+    loss.backward()                  # 3. geriyə keçid
+    optimizer.step()                 # 4. parametrlərin yenilənməsi
+    optimizer.zero_grad()            # 5. qradiyentlərin sıfırlanması
+```
+
+<Media id="ch10.media.pytorch-workflow" />
+
+Bu sətirlər xətti reqressiyadan milyard parametrli dil modellərinə qədər eynidir. Dəyişən yalnız model, itki funksiyası, optimizator və məlumatın verilmə qaydasıdır.
+
+Scikit-Learn-in `fit()` metodu bu dövrü gizlədir. PyTorch-da isə dövr açıqdır. Bu, əvvəlcə artıq iş kimi görünür, lakin tam nəzarət verir: hər addımda istənilən metriki ölçmək, qradiyentləri kəsmək, öyrənmə sürətini dəyişmək və ya bir neçə itkini birləşdirmək olur. Bu boşqab kodu (boilerplate) azaltmaq üçün PyTorch Lightning kimi kitabxanalar da var.
+
+</Section>
+
+<Section id="simulation">
+
+Dövrün sətirlərini bir-bir icra edin və hər sətrin vəziyyəti necə dəyişdiyini izləyin: proqnozlar, itki, `.grad` və parametrlər.
+
+<Demo id="training-loop" />
+
+Diqqət edin: `w.grad` yalnız `backward()`-dan sonra yaranır və `zero_grad()`-dan sonra yox olur. `step()` isə parametrləri dəyişən yeganə sətirdir.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch10.code.linreg" />
+
+Üç fərqli yanaşma **eyni** nəticəni verir (test RMSE = 44.79 min AZN):
+
+1. əl ilə autograd;
+2. `nn.Linear` + `SGD`;
+3. Scikit-Learn-in normal tənliyi, yəni qapalı həll.
+
+Bu təsadüf deyil. Xətti reqressiyanın itki səthi qabarıqdır. Kifayət qədər addımla qradiyent enmə yeganə optimal həllə çatır. Fəsil 9-dakı Scikit-Learn nəticəsi (44.8) də eynidir.
+
+</Section>
+
+<Section id="summary">
+
+- **Aşağı səviyyə:** parametrlər tensorlardır, qradiyentləri autograd verir, yeniləmə `no_grad()` daxilində edilir.
+- **Yüksək səviyyə:** `nn.Linear` (modul), `nn.MSELoss` (itki), `torch.optim.SGD` (optimizator).
+- **Təlim dövrü:** irəli keçid → itki → `backward()` → `step()` → `zero_grad()`.
+- Hər üç yanaşma eyni xətti modeli tapdı: RMSE 44.79.
+
+</Section>

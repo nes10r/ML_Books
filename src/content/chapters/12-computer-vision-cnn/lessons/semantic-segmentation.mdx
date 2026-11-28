@@ -1,0 +1,86 @@
+<Section id="semantic">
+
+Seqmentasiya şəkli piksel səviyyəsində anlamaqdır. Üç növü var:
+
+- **<Term id="semantic-segmentation" full />** — hər piksel bir sinfə aid edilir: yol, səki, maşın, piyada, səma. Eyni sinfin fərqli obyektləri **ayrılmır**: bütün maşınlar eyni rəngdədir.
+- **<Term id="instance-segmentation" full />** — hər obyektin öz maskası olur: “maşın 1”, “maşın 2”… Məsələn, Mask R-CNN.
+- **Panoptik seqmentasiya** — hər ikisinin birləşməsi. Saya bilən obyektlər (maşın, insan) nüsxələrə ayrılır, saya bilinməyən sahələr (yol, səma) isə semantik olaraq qalır.
+
+Tətbiq sahələri: avtonom sürücülük, tibbi görüntülər (şişin sərhədləri), peyk şəkilləri (tikililər, kənd təsərrüfatı sahələri), fon dəyişdirmə.
+
+</Section>
+
+<Section id="fcn">
+
+Adi CNN çıxışda **bir** sinif verir. Seqmentasiya üçün isə **hər piksel üçün** sinif lazımdır. 2015-ci ildə Conatan Long və həmkarları sadə həll təklif etdilər: <Term id="fully-convolutional-network" full /> (FCN).
+
+1. Tam bağlı qatları çıxarmaq və şəbəkəni yalnız konvolyusiyalardan qurmaq. Tam bağlı qat 1×1 konvolyusiyaya çevrilə bilər.
+2. Nəticədə şəbəkə hər mövqe üçün sinif balları olan **kiçik fəza xəritəsi** qaytarır. Məsələn, 32 dəfə kiçildilmiş xəritə.
+3. Bu xəritəni yenidən şəklin ölçüsünə **böyütmək**.
+
+Problem: 32 dəfə kiçildilmiş xəritədən böyüdülmüş nəticə çox kobud olur, kənarlar bulanıq çıxır. Dəqiq sərhədlər üçün iki ideya lazımdır: **öyrənilən yuxarı-seçmə** və **qısa yollar**.
+
+</Section>
+
+<Section id="transposed">
+
+<Term id="transposed-convolution" full /> konvolyusiyanın “əksidir”: fəza ölçüsünü **artırır**. Onu belə təsəvvür etmək olar: girişin pikselləri arasına sıfırlar qoyulur (addım qədər), sonra adi konvolyusiya tətbiq olunur. Filtrləri öyrənildiyi üçün bilinear interpolyasiyadan daha çevikdir.
+
+Çıxış ölçüsü:
+
+$$
+H_\text{out} = (H - 1) \cdot s - 2p + k + q
+$$
+
+Burada $q$ əlavə çıxış doldurmasıdır (`output_padding`). Məsələn, $k = 2$, $s = 2$, $p = 0$ olduqda ölçü ikiqat artır: 8×8 → 16×16.
+
+```python
+nn.ConvTranspose2d(64, 32, kernel_size=2, stride=2)   # (N, 64, 8, 8) → (N, 32, 16, 16)
+```
+
+Bəzən transpozisiyalı konvolyusiya şahmat taxtasına bənzər artefaktlar yaradır. Alternativ olaraq `nn.Upsample` (bilinear) və sonra adi konvolyusiya istifadə olunur.
+
+</Section>
+
+<Section id="unet">
+
+<Term id="u-net" full /> (2015, Olaf Ronneberger və həmkarları) əvvəlcə tibbi şəkillər üçün yaradılıb. Bu gün seqmentasiyanın klassik arxitekturasıdır. Generativ diffuziya modellərinin də əsasıdır (Fəsil 18). Forması “U” hərfinə bənzəyir:
+
+- **Kodlayıcı** (sol qol) — adi CNN: konvolyusiyalar və pooling. Ölçü kiçilir, əlamətlər mücərrədləşir. Şəbəkə “nə” olduğunu öyrənir.
+- **Dekodlayıcı** (sağ qol) — transpozisiyalı konvolyusiyalarla ölçü addım-addım bərpa olunur.
+- **Qısa yollar** — kodlayıcının hər səviyyəsinin əlamət xəritələri dekodlayıcının uyğun səviyyəsinə **birləşdirilir** (`torch.cat`). Dekodlayıcı yüksək ayırdetməli, dəqiq fəza detallarını, yəni “harada” informasiyasını geri alır.
+- Son qat **1×1 konvolyusiyadır** və hər piksel üçün sinif balları verir. İtki hər piksel üzrə çarpaz entropiyadır.
+
+Seqmentasiyanın metrikləri:
+
+- **piksel dəqiqliyi** — sadədir, lakin fonun payı böyük olanda yanıltıcıdır;
+- **IoU** hər sinif üçün ayrıca hesablanır, **mIoU** isə onların ortasıdır. Bu, əsas metrikdir.
+
+</Section>
+
+<Section id="python">
+
+Sintetik 32×32 şəkillərdə 1–3 fiqur var: kvadratlar (sinif 1) və dairələr (sinif 2), üstəlik küy. İki model eyni təlimlə müqayisə olunur: qısa yolsuz kodlayıcı–dekodlayıcı və U-Net.
+
+<PythonExample id="ch12.code.seg" />
+
+| Model | Piksel dəqiqliyi | IoU: fon / kvadrat / dairə | mIoU |
+|---|---|---|---|
+| Qısa yolsuz | 0.932 | 0.988 / 0.535 / **0.106** | 0.543 |
+| **U-Net** | 0.991 | 0.998 / 0.901 / **0.873** | **0.924** |
+
+- Qısa yolsuz model 0.932 **piksel dəqiqliyi** göstərir. Bu, yaxşı görünür, lakin aldadıcıdır: piksellərin çoxu fondur. Dairələr üzrə IoU cəmi 0.106-dır. Model dairələri demək olar ki, tapmır və ya kvadratlarla qarışdırır. Kiçildilmiş xəritədə forma detalları itib.
+- **Qısa yollar** bu detalları geri qaytarır. Dairələrin IoU-su 0.873-ə, mIoU isə 0.924-ə qalxdı.
+
+</Section>
+
+<Section id="summary">
+
+- **Semantik seqmentasiya** hər pikseli sinfə aid edir. **Nüsxə seqmentasiyası** obyektləri də ayırır (Mask R-CNN).
+- **FCN:** yalnız konvolyusiyalar, sonda kiçik xəritə yuxarı-seçmə ilə böyüdülür.
+- **Transpozisiyalı konvolyusiya** fəza ölçüsünü öyrənilən şəkildə artırır.
+- **U-Net:** kodlayıcı + dekodlayıcı + qısa yollar. Metrik piksel dəqiqliyi deyil, **mIoU**-dur.
+
+Fəsil 12-ni tamamladınız. Bilikləri yoxlamaq üçün [yekun testi](/exercises/ch12.quiz.final) həll edin.
+
+</Section>

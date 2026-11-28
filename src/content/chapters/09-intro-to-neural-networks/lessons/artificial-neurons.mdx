@@ -1,0 +1,105 @@
+<Section id="history">
+
+Quşlar insanları uçmağa ruhlandırdı, lakin təyyarələr qanad çalmır. <Term id="artificial-neural-network" full /> də belədir: ideya beyindəki neyronlardan gəlir, amma bugünkü şəbəkələr bioloji orijinaldan çox uzaqlaşıb. Onlar sadəcə çox sayda sadə hesablama vahidinin birləşməsidir.
+
+Bu ideyanın tarixi uzun və enişli-yoxuşludur:
+
+- **1943** — neyrofizioloq Uorren Makkalok və riyaziyyatçı Uolter Pitts sadələşdirilmiş neyron modelini təklif etdilər. Bu model məntiqi əməliyyatları hesablaya bilirdi.
+- **1957** — Frenk Rozenblatt **perseptronu** yaratdı. Bu, məlumatdan öyrənə bilən ilk neyron modeli idi.
+- **1969** — perseptronun ciddi məhdudiyyətləri (məsələn, XOR problemi) göstərildi. Maraq azaldı və ilk “süni intellekt qışı” başladı.
+- **1986** — **geriyə yayılma** alqoritmi çoxqatlı şəbəkələri öyrətməyə imkan verdi.
+- **2010-cu illər** — böyük məlumat, güclü GPU-lar və yeni üsullar sayəsində **dərin öyrənmə** inqilabı baş verdi: şəkil tanıma, nitq, tərcümə və nəhayət böyük dil modelləri.
+
+Bu dəfə maraq səngimədi, çünki şərtlər dəyişib. Məlumat həddən artıq çoxdur və neyron şəbəkələr böyük, mürəkkəb məsələlərdə digər üsulları çox vaxt üstələyir. Hesablama gücü də kəskin artıb.
+
+</Section>
+
+<Section id="logic">
+
+Bioloji neyron dendritləri vasitəsilə digər neyronlardan siqnallar alır. Siqnalların cəmi müəyyən həddi aşanda neyron özü də siqnal göndərir. Bu, onun “atəş açmasıdır”. Tək neyron sadədir, lakin milyardlarla neyronun şəbəkəsi heyrətamiz işlər görür.
+
+<Term id="artificial-neuron" full /> bu prosesi riyazi şəkildə təqlid edir: girişləri çəkilərlə vurur, toplayır və nəticəyə funksiya tətbiq edir. Ən sadə variantı <Term id="threshold-logic-unit" full />dir:
+
+$$
+z = w_1 x_1 + w_2 x_2 + \dots + w_n x_n + b = \mathbf{w}^\intercal \mathbf{x} + b, \qquad \hat{y} = \text{step}(z) = \begin{cases} 1, & z \ge 0 \\ 0, & z \lt 0 \end{cases}
+$$
+
+Çəkiləri əl ilə seçsək, TLU məntiqi əməliyyatları hesablayır. Məsələn, $w_1 = w_2 = 1$ olsun:
+
+| $x_1$ | $x_2$ | VƏ ($b = -1.5$) | VƏ YA ($b = -0.5$) |
+|---|---|---|---|
+| 0 | 0 | 0 | 0 |
+| 0 | 1 | 0 | 1 |
+| 1 | 0 | 0 | 1 |
+| 1 | 1 | 1 | 1 |
+
+“VƏ” üçün yalnız $1 + 1 - 1.5 = 0.5 \ge 0$ olur. Bir neçə belə neyronu birləşdirsək, istənilən məntiqi funksiyanı hesablaya bilərik. Sual isə başqadır: çəkiləri əl ilə yox, **məlumatdan** necə öyrənək?
+
+</Section>
+
+<Section id="perceptron">
+
+<Term id="perceptron" full /> bir qat TLU-dan ibarətdir. Hər TLU bütün girişlərə bağlıdır. Bir TLU ilə perseptron xətti ikili təsnifatçıdır. Bu, logistik reqressiyaya bənzəyir, lakin ehtimal yox, sərt 0/1 qərarı verir.
+
+Çəkilər <Term id="perceptron-learning-rule" full /> ilə öyrənilir. Nümunələr bir-bir göstərilir və hər nümunədən sonra:
+
+$$
+\mathbf{w} \leftarrow \mathbf{w} + \eta\,(y - \hat{y})\,\mathbf{x}, \qquad b \leftarrow b + \eta\,(y - \hat{y})
+$$
+
+Burada $\eta$ öyrənmə sürətidir.
+
+- Proqnoz düzgündürsə, $y - \hat{y} = 0$ olur və heç nə dəyişmir.
+- Model 0 deyib, düzgün cavab isə 1-dirsə, çəkilər $\mathbf{x}$ istiqamətində artır. Növbəti dəfə həmin nümunə üçün $z$ daha böyük olacaq.
+- Model 1 deyib, düzgün cavab isə 0-dırsa, çəkilər əks istiqamətdə dəyişir.
+
+**Perseptronun yığılma teoremi:** siniflər xətti ayrılandırsa, bu qayda sonlu sayda addımda onları ayıran xətti mütləq tapır.
+
+</Section>
+
+<Section id="simulation">
+
+Perseptronu nümunə-nümunə öyrədin. Hər addımda kəsik dairə ilə göstərilən nümunə emal olunur. Qırmızı halqalar səhv təsnif olunmuş nöqtələrdir.
+
+<Demo id="perceptron" />
+
+Xətti ayrılan məlumatda bir neçə dövrdən sonra səhv qalmır. Bütün dövr boyu heç bir yeniləmə olmasa, alqoritm dayanır. Diqqət edin: tapılan xətt “ən yaxşı” xətt deyil, sadəcə **ilk tapılan** ayırıcıdır. Bu, perseptronun zəif cəhətlərindən biridir.
+
+</Section>
+
+<Section id="xor">
+
+İndi “XOR” məlumatına keçin. <Term id="xor-problem" full /> belədir: iki girişdən **yalnız biri** 1 olanda cavab 1-dir. Bu nöqtələri heç bir düz xətt ayıra bilməz. Ona görə perseptron heç vaxt yığılmır, xətt sonsuzadək yerini dəyişir.
+
+Həll sadədir: **neyronları qatlara düzmək**. XOR-u belə ifadə etmək olar:
+
+$$
+\text{XOR}(x_1, x_2) = \text{AND}\big(\text{OR}(x_1, x_2),\ \text{NAND}(x_1, x_2)\big)
+$$
+
+Birinci qatdakı iki neyron “VƏ YA” (OR) və “VƏ-nin inkarı” (NAND) funksiyalarını hesablayır. İkinci qatdakı neyron onların nəticəsini birləşdirir. Birinci qat məlumatı yeni fəzaya köçürür və orada siniflər artıq xətti ayrılır. Bu, **gizli qatın** gücüdür. Belə şəbəkə çoxqatlı perseptron adlanır və növbəti dərsin mövzusudur.
+
+<Callout variant="insight">
+Gizli qatlar məlumatın yeni təsvirini (əlamətlərini) öyrənir. Klassik maşın öyrənməsində əlamətləri insan düşünüb tapırdı (Fəsil 2). Neyron şəbəkələr isə onları özü öyrənir.
+</Callout>
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch09.code.perceptron" />
+
+- Sıfırdan yazılmış perseptron xətti ayrılan 200 nöqtədə cəmi **2 dövrdə** yığılır və dəqiqlik 1.000 olur.
+- XOR-da perseptronun dəqiqliyi **0.50**-dir, yəni təsadüfi təxmin səviyyəsindədir.
+- Cəmi 4 gizli neyronlu MLP isə XOR-u **mükəmməl** həll edir (1.00).
+
+</Section>
+
+<Section id="summary">
+
+- **Süni neyron:** girişlərin çəkili cəmi və aktivasiya funksiyası. **TLU** pilləli funksiyadan istifadə edir.
+- **Perseptron** xətti təsnifatçıdır və $\mathbf{w} \leftarrow \mathbf{w} + \eta(y - \hat{y})\mathbf{x}$ qaydası ilə öyrənir.
+- Siniflər xətti ayrılandırsa, perseptron yığılır. **XOR** kimi qeyri-xətti məsələlərdə yığılmır.
+- **Gizli qat** əlavə etmək bu məhdudiyyəti aradan qaldırır və çoxqatlı perseptrona aparır.
+
+</Section>

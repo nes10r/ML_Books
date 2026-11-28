@@ -1,0 +1,109 @@
+<Section id="problem">
+
+Fəsil 10-da 2–3 gizli qatlı şəbəkələr öyrətdik. Şəkillər, nitq və ya mətn kimi mürəkkəb məsələlər üçün isə onlarla, hətta yüzlərlə qat lazımdır. Dərin şəbəkəni öyrətmək isə dayaz şəbəkəni öyrətməkdən xeyli çətindir. Problemlər bunlardır:
+
+- **Qeyri-sabit qradiyentlər.** Geriyə yayılma zamanı qradiyentlər qatdan-qata kiçilə və ya böyüyə bilər.
+- **Məlumat azlığı** və etiketləmənin baha olması (köçürmə öyrənməsi, 3-cü dərs).
+- **Yavaş təlim** (sürətli optimizatorlar, 4-cü dərs).
+- **Overfitting:** milyonlarla parametr asanlıqla əzbərləyir (requlyarlaşdırma, 5-ci dərs).
+
+Birinci problemə baxaq. Geriyə yayılmada hər qatın qradiyenti növbəti qatın qradiyentinin çəkilərə və aktivasiyanın törəməsinə **vurulması** ilə alınır. Dərin şəbəkədə bu vurma onlarla dəfə təkrarlanır. Hər vuruq orta hesabla 1-dən kiçikdirsə, hasil sıfıra yaxınlaşır və <Term id="vanishing-gradients" full /> baş verir. 1-dən böyükdürsə, hasil hədsiz böyüyür və <Term id="exploding-gradients" full /> baş verir.
+
+Uzun illər standart seçim sigmoid aktivasiya və $\mathcal{N}(0, 1)$ çəkilər idi. Bu kombinasiyanın problemi ikiqatdır:
+
+- Sigmoidin törəməsi **ən çox 0.25-dir**. Böyük $\lvert z \rvert$ üçün funksiya doyur və törəmə praktiki olaraq sıfır olur.
+- Hər qatın çıxışlarının dispersiyası girişlərinkindən böyük olur. Siqnal yuxarı qatlarda getdikcə böyüyür və neyronlar doymuş bölgəyə düşür.
+
+</Section>
+
+<Section id="init">
+
+2010-cu ildə Ksavye Qloro və Yoşua Benjio sadə, lakin vacib bir şərt irəli sürdülər. Siqnal hər iki istiqamətdə “sağlam” axsın deyə, hər qatın çıxışlarının dispersiyası girişlərinin dispersiyasına bərabər olmalıdır. Geriyə keçiddə qradiyentlər üçün də eyni şərt doğrudur. Bunun üçün çəkilər belə seçilməlidir:
+
+$$
+\text{Var}(w) = \frac{2}{n_\text{in} + n_\text{out}}
+$$
+
+Burada $n_\text{in}$ və $n_\text{out}$ qatın giriş və çıxış neyronlarının sayıdır. Bu, <Term id="glorot-initialization" full />dır. O, tanh, sigmoid və softmax üçün uyğundur.
+
+ReLU neyronların təxminən yarısını sıfırlayır, yəni dispersiyanın yarısı “itir”. Bunu kompensasiya etmək üçün <Term id="he-initialization" full /> dispersiyanı ikiqat artırır:
+
+| Başlanğıc | Aktivasiyalar | $\text{Var}(w)$ |
+|---|---|---|
+| Glorot | tanh, sigmoid, softmax | $2 / (n_\text{in} + n_\text{out})$ |
+| He | ReLU, Leaky ReLU, ELU, GELU, Swish | $2 / n_\text{in}$ |
+| LeCun | SELU | $1 / n_\text{in}$ |
+
+PyTorch-da:
+
+```python
+nn.init.kaiming_normal_(layer.weight, nonlinearity="relu")   # He
+nn.init.xavier_uniform_(layer.weight)                        # Glorot
+```
+
+PyTorch-un `nn.Linear` qatının defolt başlanğıcı $\text{Var}(w) = 1 / (3 n_\text{in})$-dir. Dayaz şəbəkələr üçün bu kifayətdir, dərin ReLU şəbəkələri üçün isə He başlanğıcını açıq şəkildə təyin edin.
+
+</Section>
+
+<Section id="activations">
+
+ReLU sigmoid-dən xeyli yaxşıdır: müsbət tərəfdə doymur və hesablanması ucuzdur. Lakin onun da zəif cəhəti var: **“ölü neyronlar”**. Neyronun çəkili cəmi bütün nümunələr üçün mənfi olarsa, çıxışı və qradiyenti həmişə sıfırdır. Belə neyron bir daha “dirilmir”. Bunun üçün bir neçə variant təklif olunub:
+
+<Media id="ch11.media.activations" />
+
+- **<Term id="leaky-relu" full />:** $\max(\alpha z, z)$. Mənfi tərəfdə kiçik meyl ($\alpha$ = 0.01–0.3) neyronların ölməsinin qarşısını alır.
+- **<Term id="elu" full />:** mənfi tərəfdə $\alpha(e^z - 1)$. Hamardır və orta çıxışı sıfıra yaxındır, ona görə təlimi sürətləndirir. Hesablanması bir az bahalıdır.
+- **<Term id="selu" full />:** xüsusi əmsallarla miqyaslanmış ELU. LeCun başlanğıcı ilə ardıcıl tam bağlı şəbəkədə aktivasiyalar **özü-özünü normallaşdırır**: hər qatda orta 0, std 1 ətrafında qalır. Şərtləri sərtdir: girişlər standartlaşdırılmalı, arxitektura ardıcıl olmalıdır və adi dropout istifadə edilməməlidir.
+- **<Term id="gelu" full />:** $z \cdot \Phi(z)$, burada $\Phi$ standart normal paylanma funksiyasıdır. Hamar və monoton olmayan funksiyadır, transformerlərdə standartdır (Fəsil 15).
+- **<Term id="swish" full />:** $z \cdot \sigma(z)$. GELU-ya çox oxşayır və bir çox müasir şəbəkədə istifadə olunur.
+
+**Praktiki qayda:** sadə şəbəkələr üçün ReLU yaxşı başlanğıc seçimdir. Dərin və mürəkkəb modellərdə GELU və ya Swish çox vaxt bir az daha yaxşı işləyir. Sürət vacibdirsə, ReLU (və ya Leaky ReLU) seçin.
+
+</Section>
+
+<Section id="simulation">
+
+32 neyronlu qatlardan ibarət dərin şəbəkəyə təsadüfi giriş verilir. Hər qatın aktivasiyalarının yayılması (std) və çəki qradiyentinin norması ölçülür. Qradiyent qrafiki loqarifmik miqyasdadır.
+
+<Demo id="gradient-flow" />
+
+Sınayın:
+
+1. **sigmoid + Glorot:** birinci qatın qradiyenti sonuncudan ~10⁹ dəfə kiçikdir. Klassik yox olma.
+2. **ReLU + N(0, 1):** aktivasiyalar və qradiyentlər astronomik qiymətlərə çatır. Bu, partlamadır.
+3. **ReLU + He** və **SELU + LeCun:** bütün qatlarda eyni tərtib. Siqnal sağlam axır.
+4. **ReLU + Glorot:** nisbət yaxşıdır, lakin bütün qradiyentlər çox kiçikdir. Siqnal hər qatda bir az sönür, çünki Glorot ReLU üçün “yarım” dispersiya verir.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch11.code.data" />
+
+<PythonExample id="ch11.code.init" />
+
+| Kombinasiya (20 qat) | Qradiyent: 1-ci qat | Qradiyent: son qat |
+|---|---|---|
+| sigmoid + Glorot | $1.3 \cdot 10^{-14}$ | 0.119 |
+| ReLU + N(0, 1) | ∞ (partlayış) | ∞ |
+| ReLU + He | 0.156 | 0.478 |
+| SELU + LeCun | 0.312 | 0.61 |
+
+Real təlimdə də mənzərə eynidir. 10 gizli qatlı şəbəkə rəqəmlər üzrə 15 dövr öyrədildi:
+
+- **sigmoid + Glorot:** heç nə öyrənmədi, test 0.100 (təsadüfi təxmin);
+- **ReLU + He:** 0.944;
+- **SELU + LeCun:** 0.960.
+
+Maraqlı detal: sigmoid + N(0, 1) (0.420) sigmoid + Glorot-dan yaxşı çıxdı. Böyük çəkilər sigmoidi doydurur, lakin bu şəbəkədə qradiyent birinci qata qədər Glorot halındakından xeyli az sönür (cədvəldə 0.005 vs $10^{-14}$). Hər iki halda nəticə pisdir. Sigmoid dərin şəbəkələrin gizli qatları üçün yaramır.
+
+</Section>
+
+<Section id="summary">
+
+- Dərin şəbəkədə qradiyentlər qatdan-qata vurulur. Nəticədə ya **yox olur**, ya da **partlayır**.
+- **Glorot** (tanh/sigmoid), **He** (ReLU ailəsi) və **LeCun** (SELU) başlanğıcları siqnalın dispersiyasını sabit saxlayır.
+- **ReLU** sigmoid-dən xeyli yaxşıdır. Variantları (Leaky ReLU, ELU, SELU, GELU, Swish) ölü neyronlar problemini həll edir və çox vaxt daha yaxşı nəticə verir.
+- Rəqəmlər üzrə 10 qatlı şəbəkə: sigmoid + Glorot 0.100, ReLU + He 0.944, SELU + LeCun 0.960.
+
+</Section>

@@ -1,0 +1,96 @@
+<Section id="rl-setup">
+
+Əvvəlki fəsillərdə model hazır cavablardan öyrənirdi: hər şəkil üçün düzgün sinif, hər cümlə üçün növbəti söz məlum idi. <Term id="reinforcement-learning" full /> isə tamamilə fərqli məsələdir. Burada heç kim “düzgün hərəkət budur” demir. Öyrənən sistem sınayır, nəticəni görür və tədricən daha yaxşı davranmağı öyrənir.
+
+Əsas iştirakçılar:
+
+- **<Term id="agent" full />** — öyrənən və qərar verən sistem: robot, oyun oynayan proqram, termostat, reklam seçən alqoritm.
+- **<Term id="environment" full />** — agentin təsir etdiyi dünya. O, agentin hərəkətinə cavab olaraq yeni **vəziyyət** (müşahidə) və **<Term id="reward" full />** qaytarır.
+- **<Term id="policy" full />** — agentin vəziyyətə görə hərəkət seçmə qaydası $\pi(a \mid s)$. Bu, sadə “əgər… onda…” qaydası, cədvəl və ya neyron şəbəkə ola bilər.
+
+Dövr belə təkrarlanır: agent $s_t$ vəziyyətini görür, $a_t$ hərəkətini seçir, mühit ona $r_{t+1}$ mükafatını və yeni $s_{t+1}$ vəziyyətini verir. Bu ardıcıllıq **epizod** adlanır və çox vaxt hansısa son vəziyyətdə bitir: oyun uduldu, robot yıxıldı.
+
+<Media id="ch19.media.rl-loop" />
+
+Tətbiqlər: AlphaGo və AlphaZero (Go, şahmat), Atari oyunları, robotların yerimə və əşya tutma bacarıqları, məlumat mərkəzlərinin soyudulmasının idarəsi, tövsiyə sistemləri və — Fəsil 15-də gördüyümüz kimi — dil modellərinin insan rəyi ilə uyğunlaşdırılması (<Term id="rlhf" />).
+
+</Section>
+
+<Section id="rewards">
+
+Agentin məqsədi təkcə növbəti mükafatı deyil, **uzunmüddətli** cəm mükafatı maksimuma çatdırmaqdır. Şahmatda fiquru qurban vermək dərhal “pis” görünür, lakin oyunu qazandıra bilər.
+
+Gələcək mükafatlar adətən <Term id="discount-factor" full /> $\gamma$ ilə “endirilir”. $t$ anından başlayan <Term id="return" full />:
+
+$$
+G_t = r_{t+1} + \gamma\, r_{t+2} + \gamma^2 r_{t+3} + \dots = \sum_{k=0}^{\infty} \gamma^k\, r_{t+k+1}, \qquad 0 \le \gamma \le 1
+$$
+
+Bu cəmi sondan əvvələ rekursiv hesablamaq rahatdır: $G_t = r_{t+1} + \gamma\, G_{t+1}$.
+
+- $\gamma = 0$ olduqda agent yalnız dərhal gələn mükafatı görür (“uzaqgörən deyil”).
+- $\gamma$ 1-ə yaxın olduqda uzaq gələcəyin mükafatları da az qala tam sayılır.
+- Kobud qayda: agent təxminən $1/(1-\gamma)$ addım irəlini “görür”. $\gamma = 0.99$ üçün bu, təxminən 100 addımdır.
+
+Bəs gecikmiş mükafatın hansı hərəkətin “xidməti” olduğunu necə bilək? Bu, <Term id="credit-assignment" full />dir və gücləndirməli öyrənmənin əsas çətinliyidir. Endirimli qaytarım ilk sadə cavabdır: hərəkətdən sonra gələn mükafatlar ona “aid edilir”, yaxın olanlar daha güclü.
+
+</Section>
+
+<Section id="environments">
+
+Gücləndirməli öyrənmədə mühitlər üçün de-fakto standart **Gymnasium** kitabxanasıdır (köhnə adı OpenAI Gym). İnterfeys çox sadədir:
+
+```python
+import gymnasium as gym
+env = gym.make("CartPole-v1")
+obs, info = env.reset(seed=42)
+obs, reward, terminated, truncated, info = env.step(action)
+```
+
+- `terminated` — epizod mühitin qaydasına görə bitdi (dirək yıxıldı);
+- `truncated` — epizod vaxt limitinə görə kəsildi (bu, “uğursuzluq” deyil, ona görə dəyər hesablanarkən fərqləndirilir).
+
+Bu fəslin nümunə mühiti **CartPole**-dur. Araba relslər üzərində sola və ya sağa itələnir, üzərində isə şarnirli dirək dayanır. Müşahidə 4 ədəddir: arabanın mövqeyi $x$, sürəti $\dot{x}$, dirəyin bucağı $\theta$ və bucaq sürəti $\dot{\theta}$. Hər addım +1 mükafat verir. Dirək 12°-dən çox əyiləndə və ya araba ±2.4 m-dən çıxanda epizod bitir, maksimum 500 addımdır.
+
+<Callout variant="info">
+Kodları heç bir əlavə paket quraşdırmadan işlədə bilmək üçün bu fəsildə Gymnasium-un CartPole-v1 mühitinin eyni fizikası və interfeysi ilə kiçik `cartpole_env.py` modulu yazılıb. `pip install gymnasium` etsəniz, `CartPole()` əvəzinə `gym.make("CartPole-v1")` yaza bilərsiniz.
+</Callout>
+
+</Section>
+
+<Section id="simulation">
+
+Ən sadə yanaşma **siyasət axtarışıdır**: bir neçə siyasət yazıb və ya parametrlərini dəyişib hansının daha çox mükafat topladığını yoxlamaq. Brauzerdə dörd siyasəti müqayisə edin; sonuncunu REINFORCE ilə özünüz öyrədin (növbəti dərsin alqoritmi).
+
+<Demo id="cartpole-policy" />
+
+Kiçik parametr fəzasında siyasət axtarışı kobud yoxlama, təsadüfi axtarış və ya **genetik alqoritmlər** ilə aparıla bilər: ən yaxşı siyasətləri saxlayıb “mutasiyalarla” yeni nəsil yaratmaq. Lakin parametrlər minlərlə olduqda daha ağıllı yol lazımdır — qradiyent.
+
+</Section>
+
+<Section id="python">
+
+Ortaq modul: CartPole mühiti. Digər skriptlərlə eyni qovluqda saxlayın.
+
+<PythonExample id="ch19.code.env" />
+
+Üç əl ilə yazılmış siyasət və mükafatların endirimi:
+
+<PythonExample id="ch19.code.basics" />
+
+- **Təsadüfi** siyasət orta hesabla cəmi 23 addım dayanır. “Dirək hansı tərəfə əyilibsə, ora itələ” qaydası iki dəfə yaxşıdır (43), lakin dirək salınır və yıxılır.
+- **Bucaq sürətini də nəzərə alan** qayda ($\theta + 0.5\,\dot{\theta}$) 100 epizodun hamısında maksimuma (500) çatır. Yaxşı siyasət üçün düzgün əlamətləri seçmək həlledicidir.
+- Mükafatlar $[10, 0, -50]$ üçün $\gamma = 0$ ilə ilk hərəkət “yaxşı” (+10) görünür, $\gamma = 0.8$ ilə isə “pis” (−22) olur: sonrakı −50 ona da aid edilir.
+- Normallaşdırılmış qaytarımlarda uzun (uğurlu) epizodun hərəkətləri müsbət, qısa epizodunku mənfi olur. REINFORCE məhz bu işarələrdən istifadə edəcək.
+
+</Section>
+
+<Section id="summary">
+
+- **Gücləndirməli öyrənmə:** agent mühitlə qarşılıqlı əlaqədə hərəkət edir, mükafat alır və uzunmüddətli cəm mükafatı maksimuma çatdıran **siyasət** öyrənir.
+- **Qaytarım** $G_t = r_{t+1} + \gamma G_{t+1}$; $\gamma$ agentin nə qədər “uzaqgörən” olduğunu müəyyən edir.
+- **Töhfə təyini:** gecikmiş mükafatın hansı hərəkətə aid olduğunu bilmək çətindir.
+- Gymnasium standart mühit interfeysidir: `reset()` və `step(action)`.
+- Siyasət axtarışı kiçik parametr fəzasında işləyir; böyük şəbəkələr üçün siyasət qradiyentləri lazımdır.
+
+</Section>

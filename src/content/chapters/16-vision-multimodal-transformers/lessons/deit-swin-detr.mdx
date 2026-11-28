@@ -1,0 +1,69 @@
+<Section id="deit">
+
+ViT-in nəhəng məlumat tələbi onu əksər istifadəçilər üçün əlçatmaz edirdi. **DeiT** (*Data-efficient image Transformer*, 2021) göstərdi ki, ViT-i yalnız ImageNet-də də uğurla öyrətmək olar. Bunun üçün təlim resepti ciddi şəkildə gücləndirildi:
+
+- **güclü augmentasiya:** RandAugment, Mixup, CutMix (şəkillərin və etiketlərin qarışdırılması), təsadüfi silmə;
+- **requlyarlaşdırma:** çəki azalması, stoxastik dərinlik (qalıq bloklarının təsadüfi buraxılması), etiket hamarlama;
+- **<Term id="knowledge-distillation" full />:** ardıcıllığa `[CLS]` ilə yanaşı xüsusi **distillyasiya tokeni** əlavə olunur. Bu token güclü CNN müəlliminin proqnozunu təqlid etməyə öyrədilir. CNN-in induktiv meylləri sanki müəllimin proqnozları vasitəsilə ViT-ə “ötürülür”.
+
+Nəticədə DeiT eyni ölçülü CNN-lərlə müqayisə oluna bilən nəticələri yalnız ImageNet ilə, bir neçə gün ərzində əldə etdi.
+
+</Section>
+
+<Section id="hierarchical">
+
+ViT-in iki praktiki problemi var:
+
+1. Bütün qatlarda **eyni ayırdetmə** var: 14×14 token. Aşkarlama və seqmentasiya isə CNN-dəki kimi **çoxmiqyaslı** əlamət xəritələri tələb edir.
+2. Qlobal diqqətin dəyəri tokenlərin sayının **kvadratı** ilə artır. Yüksək ayırdetməli şəkillərdə (kiçik yamaqlar) bu, mümkünsüz olur.
+
+**PVT** (*Pyramid Vision Transformer*) CNN kimi piramida qurur: hər mərhələdə tokenlərin sayı azalır, ölçüsü artır. Diqqətdə açar və qiymətlər fəza baxımından kiçildilir.
+
+**<Term id="swin-transformer" full />** (*Shifted Windows*, 2021) daha da irəli getdi:
+
+- Diqqət yalnız **lokal pəncərələr** daxilində hesablanır, məsələn 7×7 token. Dəyər tokenlərin sayı ilə **xətti** artır.
+- Pəncərələr arasında məlumat axını olsun deyə, hər növbəti qatda pəncərələr yarım pəncərə qədər **sürüşdürülür**.
+- **Yamaqların birləşdirilməsi** (patch merging): hər mərhələdə qonşu 2×2 token birləşdirilir. Ölçü yarıya enir, kanallar ikiqat artır: 56×56 → 28×28 → 14×14 → 7×7.
+
+Swin bir müddət təsnifat, aşkarlama və seqmentasiyada ən güclü “universal” gövdə oldu. Maraqlıdır ki, o, CNN-in ideyalarını (lokallıq, piramida) transformerə qaytardı. ConvNeXt isə əksinə, transformerin ideyalarını CNN-ə gətirdi (Fəsil 12).
+
+</Section>
+
+<Section id="simulation">
+
+8×8 token şəbəkəsində 4×4 pəncərələr. Bir token seçin və onun hansı tokenlərə diqqət yetirə bildiyini görün.
+
+<Demo id="window-attention" />
+
+</Section>
+
+<Section id="detr">
+
+**<Term id="detr" full />** (Facebook AI, 2020) <Term id="object-detection" full />nı yenidən düşündü. Fəsil 12-dəki detektorlarda lövbər qutular, minlərlə namizəd və NMS var. Bunlar əl ilə tənzimlənən, mürəkkəb komponentlərdir. DETR isə aşkarlamanı **dəst proqnozu** kimi qoyur:
+
+1. CNN gövdəsi əlamət xəritəsi çıxarır. Transformer kodlayıcısı onu qlobal kontekstlə zənginləşdirir.
+2. Dekodlayıcıya sabit sayda, məsələn 100, öyrənilən **obyekt sorğusu** verilir. Hər sorğu bir qutu və sinif proqnozlaşdırır. Sinflərdən biri “obyekt yoxdur”dur.
+3. Təlimdə proqnozlar dəsti ilə həqiqi obyektlər dəsti arasında **bir-bir uyğunlaşdırma** tapılır. Bunun üçün Macar alqoritmi istifadə olunur. Dəyər sinif ehtimalı, L1 məsafəsi və ümumiləşdirilmiş IoU-dan ibarətdir. Hər həqiqi obyekt dəqiq bir sorğuya düşür. Qalan sorğular “obyekt yoxdur” proqnozlaşdırmağa öyrədilir.
+
+Beləliklə **NMS lazım deyil**: model təkrar qutuları özü aradan qaldırmağı öyrənir. DETR-in ilk versiyası yavaş öyrənirdi. Sonrakı variantlar (Deformable DETR, DINO-DETR, RT-DETR) bu problemi həll etdi. Bu gün transformer əsaslı detektorlar ən güclülər sırasındadır.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch16.code.efficient" />
+
+- **Dəyər:** 56×56 = 3 136 token üçün qlobal diqqət ~9.8 milyon skalyar hasil tələb edir, 7×7 pəncərəli diqqət isə 154 min. Bu, **64 dəfə** azdır və şəkil böyüdükcə fərq artır.
+- **Yamaqların birləşdirilməsi:** (56, 56, 96) → 2×2 qonşuların birləşdirilməsi → (28, 28, 384) → xətti qat → (28, 28, 192).
+- **DETR uyğunlaşdırması:** 4 sorğu və 2 obyekt üçün Macar alqoritmi sorğu 0-ı ikinci obyektə, sorğu 2-ni birinci obyektə uyğunlaşdırdı. Sorğu 1 və 3 “obyekt yoxdur” sinfinə öyrədilir.
+- **Perceiver** (5-ci dərs): 50 000 girişdə özünə diqqət 2.5·10⁹, 256 gizli vektorla çarpaz diqqət isə 1.3·10⁷ hasil tələb edir.
+
+</Section>
+
+<Section id="summary">
+
+- **DeiT:** güclü augmentasiya, requlyarlaşdırma və CNN müəllimdən **distillyasiya** ilə ViT yalnız ImageNet-də öyrədilə bilir.
+- **Swin:** sürüşdürülən **pəncərəli diqqət** (xətti dəyər) və yamaqların birləşdirilməsi ilə ierarxik piramida. Aşkarlama və seqmentasiya üçün universal gövdədir.
+- **DETR:** obyekt sorğuları + Macar uyğunlaşdırması. Lövbər qutular və NMS lazım deyil.
+
+</Section>

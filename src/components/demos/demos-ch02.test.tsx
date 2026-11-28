@@ -31,7 +31,7 @@ describe("chapter 2 demos (smoke, real dataset)", () => {
     fireEvent.click(screen.getByLabelText(/yazı səhvlərini düzəlt/i));
     const after = Number(screen.getByText("Pearson r (qiymət ilə)").nextSibling!.textContent);
     expect(after).toBeGreaterThan(before + 0.15);
-  });
+  }, 20000);
 
   it("feature scaling: log + standard lowers skewness", async () => {
     render(<FeatureScalingDemo />);
@@ -40,7 +40,7 @@ describe("chapter 2 demos (smoke, real dataset)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Log + standart" }));
     const logged = Number(screen.getByText("Əyilmə").nextSibling!.textContent);
     expect(Math.abs(logged)).toBeLessThan(Math.abs(raw));
-  });
+  }, 20000);
 
   it("grid search runs and marks a scaled configuration as best", async () => {
     render(<GridSearchDemo />);

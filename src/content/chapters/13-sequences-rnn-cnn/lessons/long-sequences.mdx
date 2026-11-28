@@ -1,0 +1,106 @@
+<Section id="unstable">
+
+Uzun ardıcıllıqları emal edən RNN çox dərin şəbəkəyə çevrilir. Fəsil 11-dəki problemlər burada da qarşımıza çıxır, üstəlik ikisi daha kəskin olur.
+
+**Qeyri-sabit qradiyentlər.** Fəsil 11-in bəzi həlləri RNN-lərdə də işləyir:
+
+- yaxşı başlanğıc çəkilər;
+- daha kiçik öyrənmə sürəti;
+- <Term id="gradient-clipping" full />;
+- doymayan aktivasiyalar, lakin bunlar RNN-də təhlükəlidir. ReLU ilə eyni çəkiyə təkrar vurulan çıxış asanlıqla partlayır. Ona görə RNN-lərdə defolt aktivasiya tanh-dır.
+
+BatchNorm RNN-də yaxşı işləmir: paket statistikası hər zaman addımında fərqli olur. Onun əvəzinə <Term id="layer-normalization" full /> istifadə olunur. O, hər addımda və hər nümunədə ayrıca normallaşdırma aparır.
+
+**Qısa yaddaş.** Məlumat hər addımda çevrilir və bir hissəsi itir. Bir neçə on addımdan sonra ilk girişlərdən praktiki olaraq iz qalmır. Demoda gördüyünüz kimi, qradiyent də sönür, ona görə şəbəkə uzunmüddətli asılılıqları öyrənə bilmir.
+
+</Section>
+
+<Section id="lstm">
+
+<Term id="lstm" full /> hüceyrəsi (1997, Zepp Hoxrayter və Yurgen Şmidhuber) bu problemi həll etmək üçün yaradılıb. Onun vəziyyəti iki hissədən ibarətdir:
+
+- $\mathbf{c}_t$ — **uzunmüddətli** yaddaş;
+- $\mathbf{h}_t$ — **qısamüddətli** vəziyyət, eyni zamanda çıxış.
+
+Hüceyrəni üç **qapı** idarə edir. Hər qapı sigmoid ilə 0–1 aralığında qiymət verir:
+
+$$
+\mathbf{f}_t = \sigma(\mathbf{W}_f [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_f), \quad \mathbf{i}_t = \sigma(\mathbf{W}_i [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_i), \quad \mathbf{o}_t = \sigma(\mathbf{W}_o [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_o)
+$$
+
+$$
+\mathbf{g}_t = \tanh(\mathbf{W}_g [\mathbf{h}_{t-1}, \mathbf{x}_t] + \mathbf{b}_g), \qquad \mathbf{c}_t = \mathbf{f}_t \odot \mathbf{c}_{t-1} + \mathbf{i}_t \odot \mathbf{g}_t, \qquad \mathbf{h}_t = \mathbf{o}_t \odot \tanh(\mathbf{c}_t)
+$$
+
+- **Unutma qapısı** $\mathbf{f}_t$ uzunmüddətli yaddaşın hansı hissəsinin silinəcəyini təyin edir.
+- **Giriş qapısı** $\mathbf{i}_t$ yeni məlumatın, yəni namizəd $\mathbf{g}_t$-nin hansı hissəsinin yazılacağını təyin edir.
+- **Çıxış qapısı** $\mathbf{o}_t$ yaddaşın hansı hissəsinin çıxışa veriləcəyini təyin edir.
+
+Əsas fikir ondadır ki, $\mathbf{c}_t$ boyunca yalnız elementwise vurma və toplama var, matrisə vurma yoxdur. Unutma qapısı 1-ə yaxın olduqca, məlumat və qradiyent onlarla, yüzlərlə addım boyu demək olar ki, dəyişmədən axır. Bu, ResNet-in qısa yoluna bənzəyir. Unutma qapısının sürüşməsi tez-tez müsbət başladılır (məsələn, 1). Belə olanda hüceyrə əvvəlcə “xatırlamağa” meylli olur.
+
+</Section>
+
+<Section id="gru">
+
+<Term id="gru" full /> (2014, Kyunqhyun Ço və həmkarları) LSTM-in sadələşdirilmiş versiyasıdır:
+
+- ayrıca $\mathbf{c}_t$ yoxdur, yalnız $\mathbf{h}_t$ var;
+- **yeniləmə qapısı** $\mathbf{z}_t$ unutma və giriş qapılarının rolunu birlikdə oynayır: $\mathbf{h}_t = (1 - \mathbf{z}_t) \odot \mathbf{h}_{t-1} + \mathbf{z}_t \odot \tilde{\mathbf{h}}_t$;
+- **sıfırlama qapısı** əvvəlki vəziyyətin namizədə nə qədər təsir edəcəyini idarə edir.
+
+GRU-nun parametri LSTM-dən ~25% azdır və çox vaxt eyni dərəcədə yaxşı işləyir. PyTorch-da onlar bir-birini sadəcə əvəz edir: `nn.RNN` → `nn.LSTM` → `nn.GRU`. Fərq ondadır ki, `nn.LSTM` vəziyyəti cüt kimi qaytarır: `(h_n, c_n)`.
+
+</Section>
+
+<Section id="simulation">
+
+LSTM hüceyrəsinə $t = 3$ anında bir siqnal verilir, sonra giriş sıfırdır. Hüceyrə onu nə qədər yadda saxlayır? Müqayisə üçün sadə RNN də göstərilib.
+
+<Demo id="lstm-cell" />
+
+</Section>
+
+<Section id="conv">
+
+LSTM və GRU təxminən 100 addıma qədər yaxşı işləyir. Daha uzun ardıcıllıqlarda (audio: saniyədə 16 000 addım) çətinlik çəkirlər. Üstəlik, ardıcıl hesablandıqları üçün paralel deyillər. **1D konvolyusiyalar** alternativ və ya köməkçi alət ola bilər:
+
+- **Conv1D + RNN.** Addımı 2 olan 1D konvolyusiya lokal naxışları çıxarır və ardıcıllığı iki dəfə qısaldır. RNN qısalmış ardıcıllıqla daha asan işləyir.
+- **<Term id="wavenet" full />** (2016, DeepMind). Yalnız konvolyusiyalardan ibarətdir. İki əsas ideyası var:
+  1. **<Term id="causal-convolution" full />:** çıxış yalnız keçmiş və cari addımlardan asılıdır. Bunun üçün doldurma yalnız soldan aparılır.
+  2. **Genişlənmə (dilation):** filtr qonşu addımlara deyil, $d$ addım aralıqla düzülmüş addımlara baxır. Genişlənmə hər qatda ikiqat artır: 1, 2, 4, …, 64. Beləliklə qəbul sahəsi qatların sayı ilə **eksponensial** böyüyür: 7 qat → 128 addım.
+
+Konvolyusiyalar bütün addımları **paralel** hesablayır, ona görə GPU-da çox sürətlidir. Bu ideyalar, xüsusən mətndə, sonradan transformerlərə yol açdı (Fəsil 15).
+
+</Section>
+
+<Section id="python">
+
+112 günlük girişlə 14 gün qabağa proqnoz. Hamısı eyni təlim prosedurundan keçir.
+
+<PythonExample id="ch13.code.long" />
+
+| Model | Orta MAE | 14-cü gün | Parametr |
+|---|---|---|---|
+| Sadə RNN | 25.75 | 28.14 | 1 582 |
+| LSTM | 25.87 | 27.92 | 4 942 |
+| GRU | 25.12 | 27.89 | 3 822 |
+| **Conv1D + GRU** | **24.23** | **26.22** | 6 958 |
+| WaveNet, qalıqsız | 36.37 | 35.15 | 3 966 |
+| WaveNet + qalıq | 26.61 | 27.06 | 3 966 |
+
+- Bu sırada uzunmüddətli asılılıqlar zəifdir (əsas naxış həftəlikdir). Ona görə RNN, LSTM və GRU təxminən eyni nəticə verir. Uzun yaddaş tələb edən tapşırıqlarda fərq böyük olur (tapşırıqlara baxın).
+- **Conv1D + GRU** ən yaxşısıdır. Konvolyusiya lokal naxışları çıxarır və ardıcıllığı qısaldır.
+- **Qalıqsız WaveNet** mövsümi sadəlövhdən də pis çıxdı. Eyni sayda parametrlə **qalıq bağlantıları** əlavə edildikdə MAE 36.37-dən 26.61-ə endi. Bu, Fəsil 12-dəki ResNet ideyasının başqa sahədə işləməsinin yaxşı nümunəsidir.
+
+</Section>
+
+<Section id="summary">
+
+- RNN-lərdə qradiyentləri **kəsmək**, **LayerNorm** və tanh istifadə etmək tövsiyə olunur.
+- **LSTM:** unutma, giriş və çıxış qapıları. Hüceyrə vəziyyəti boyunca məlumat və qradiyent sönmədən axır.
+- **GRU** daha sadədir (iki qapı), parametri azdır və çox vaxt eyni dərəcədə yaxşıdır.
+- **1D konvolyusiyalar** (Conv1D + RNN, WaveNet) uzun ardıcıllıqları paralel və səmərəli emal edir. Dərin yığınlarda qalıq bağlantıları vacibdir.
+
+Fəsil 13-ü tamamladınız. Bilikləri yoxlamaq üçün [yekun testi](/exercises/ch13.quiz.final) həll edin.
+
+</Section>

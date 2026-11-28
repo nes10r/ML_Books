@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" font-family="Inter, system-ui, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Zaman boyu açılmış RNN və ardıcıllıq növləri</title>
+<desc id="d">Bir rekurrent neyron və onun zaman boyu açılmış forması; aşağıda dörd ardıcıllıq sxemi.</desc>
+<rect width="960" height="440" rx="20" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker></defs>
+<rect x="60" y="70" width="70" height="56" rx="12" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5"/><text x="95" y="103" text-anchor="middle" font-size="15" font-weight="700" fill="#4f46e5">h</text>
+<path d="M130,90 C175,60 175,140 130,110" fill="none" stroke="#c2410c" stroke-width="2.2" marker-end="url(#r)"/>
+<line x1="95" y1="165" x2="95" y2="128" stroke="#334155" stroke-width="2" marker-end="url(#a)"/><text x="95" y="182" text-anchor="middle" font-size="13" fill="#0f172a">xₜ</text>
+<line x1="95" y1="68" x2="95" y2="35" stroke="#334155" stroke-width="2" marker-end="url(#a)"/><text x="95" y="28" text-anchor="middle" font-size="13" fill="#0f172a">ŷₜ</text>
+<text x="215" y="103" font-size="22" fill="#64748b">=</text>
+<rect x="270" y="70" width="70" height="56" rx="12" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5"/><text x="305" y="103" text-anchor="middle" font-size="13" font-weight="700" fill="#4f46e5">h(t−3)</text>
+<line x1="305" y1="165" x2="305" y2="128" stroke="#334155" stroke-width="2" marker-end="url(#a)"/><text x="305" y="182" text-anchor="middle" font-size="12" fill="#0f172a">x(t−3)</text>
+<line x1="305" y1="68" x2="305" y2="35" stroke="#334155" stroke-width="2" marker-end="url(#a)"/><text x="305" y="28" text-anchor="middle" font-size="12" fill="#0f172a">ŷ(t−3)</text>
+<line x1="342" y1="98" x2="398" y2="98" stroke="#c2410c" stroke-width="2.2" marker-end="url(#r)"/><text x="370" y="90" text-anchor="middle" font-size="11" fill="#c2410c">W_h</text>
+<rect x="400" y="70" width="70" height="56" rx="12" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5"/><text x="435" y="103" text-anchor="middle" font-size="13" font-weight="700" fill="#4f46e5">h(t−2)</text>
+<line x1="435" y1="165" x2="435" y2="128" stroke="#334155" stroke-width="2" marker-end="url(#a)"/><text x="435" y="182" text-anchor="middle" font-size="12" fill="#0f172a">x(t−2)</text>
+<line x1="435" y1="68" x2="435" y2="35" stroke="#334155" stroke-width="2" marker-end="url(#a)"/><text x="435" y="28" text-anchor="middle" font-size="12" fill="#0f172a">ŷ(t−2)</text>
+<line x1="472" y1="98" x2="528" y2="98" stroke="#c2410c" stroke-width="2.2" marker-end="url(#r)"/><text x="500" y="90" text-anchor="middle" font-size="11" fill="#c2410c">W_h</text>
+<rect x="530" y="70" width="70" height="56" rx="12" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5"/><text x="565" y="103" text-anchor="middle" font-size="13" font-weight="700" fill="#4f46e5">h(t−1)</text>
+<line x1="565" y1="165" x2="565" y2="128" stroke="#334155" stroke-width="2" marker-end="url(#a)"/><text x="565" y="182" text-anchor="middle" font-size="12" fill="#0f172a">x(t−1)</text>
+<line x1="565" y1="68" x2="565" y2="35" stroke="#334155" stroke-width="2" marker-end="url(#a)"/><text x="565" y="28" text-anchor="middle" font-size="12" fill="#0f172a">ŷ(t−1)</text>
+<line x1="602" y1="98" x2="658" y2="98" stroke="#c2410c" stroke-width="2.2" marker-end="url(#r)"/><text x="630" y="90" text-anchor="middle" font-size="11" fill="#c2410c">W_h</text>
+<rect x="660" y="70" width="70" height="56" rx="12" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5"/><text x="695" y="103" text-anchor="middle" font-size="13" font-weight="700" fill="#4f46e5">h(t)</text>
+<line x1="695" y1="165" x2="695" y2="128" stroke="#334155" stroke-width="2" marker-end="url(#a)"/><text x="695" y="182" text-anchor="middle" font-size="12" fill="#0f172a">x(t)</text>
+<line x1="695" y1="68" x2="695" y2="35" stroke="#334155" stroke-width="2" marker-end="url(#a)"/><text x="695" y="28" text-anchor="middle" font-size="12" fill="#0f172a">ŷ(t)</text>
+<line x1="732" y1="98" x2="788" y2="98" stroke="#c2410c" stroke-width="2.2" marker-end="url(#r)"/><text x="760" y="90" text-anchor="middle" font-size="11" fill="#c2410c">W_h</text>
+<rect x="790" y="70" width="70" height="56" rx="12" fill="#eef2ff" stroke="#4f46e5" stroke-width="2.5"/><text x="825" y="103" text-anchor="middle" font-size="13" font-weight="700" fill="#4f46e5">h(t+1)</text>
+<line x1="825" y1="165" x2="825" y2="128" stroke="#334155" stroke-width="2" marker-end="url(#a)"/><text x="825" y="182" text-anchor="middle" font-size="12" fill="#0f172a">x(t+1)</text>
+<line x1="825" y1="68" x2="825" y2="35" stroke="#334155" stroke-width="2" marker-end="url(#a)"/><text x="825" y="28" text-anchor="middle" font-size="12" fill="#0f172a">ŷ(t+1)</text>
+<text x="480" y="212" text-anchor="middle" font-size="13" fill="#475569">Eyni çəkilər (W_x, W_h, b) bütün zaman addımlarında istifadə olunur</text>
+<rect x="30" y="245" width="216" height="180" rx="12" fill="#f8fafc" stroke="#e2e8f0"/><text x="138" y="267" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Ardıcıllıq → ardıcıllıq</text>
+<text x="138" y="415" text-anchor="middle" font-size="11" fill="#475569">hər addımda çıxış: zaman sırası</text>
+<rect x="52" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+<line x1="86" y1="335" x2="99" y2="335" stroke="#c2410c" stroke-width="1.8"/>
+<line x1="69" y1="382" x2="69" y2="353" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="69" y1="318" x2="69" y2="290" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="100" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+<line x1="134" y1="335" x2="147" y2="335" stroke="#c2410c" stroke-width="1.8"/>
+<line x1="117" y1="382" x2="117" y2="353" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="117" y1="318" x2="117" y2="290" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="148" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+<line x1="182" y1="335" x2="195" y2="335" stroke="#c2410c" stroke-width="1.8"/>
+<line x1="165" y1="382" x2="165" y2="353" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="165" y1="318" x2="165" y2="290" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="196" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+<line x1="213" y1="382" x2="213" y2="353" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="213" y1="318" x2="213" y2="290" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="262" y="245" width="216" height="180" rx="12" fill="#f8fafc" stroke="#e2e8f0"/><text x="370" y="267" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Ardıcıllıq → vektor</text>
+<text x="370" y="415" text-anchor="middle" font-size="11" fill="#475569">yalnız son çıxış: sentiment</text>
+<rect x="284" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+<line x1="318" y1="335" x2="331" y2="335" stroke="#c2410c" stroke-width="1.8"/>
+<line x1="301" y1="382" x2="301" y2="353" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="332" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+<line x1="366" y1="335" x2="379" y2="335" stroke="#c2410c" stroke-width="1.8"/>
+<line x1="349" y1="382" x2="349" y2="353" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="380" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+<line x1="414" y1="335" x2="427" y2="335" stroke="#c2410c" stroke-width="1.8"/>
+<line x1="397" y1="382" x2="397" y2="353" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="428" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+<line x1="445" y1="382" x2="445" y2="353" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="445" y1="318" x2="445" y2="290" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="494" y="245" width="216" height="180" rx="12" fill="#f8fafc" stroke="#e2e8f0"/><text x="602" y="267" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Vektor → ardıcıllıq</text>
+<text x="602" y="415" text-anchor="middle" font-size="11" fill="#475569">tək giriş: şəkil təsviri</text>
+<rect x="516" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+<line x1="550" y1="335" x2="563" y2="335" stroke="#c2410c" stroke-width="1.8"/>
+<line x1="533" y1="382" x2="533" y2="353" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="533" y1="318" x2="533" y2="290" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="564" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+<line x1="598" y1="335" x2="611" y2="335" stroke="#c2410c" stroke-width="1.8"/>
+<line x1="581" y1="318" x2="581" y2="290" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="612" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+<line x1="646" y1="335" x2="659" y2="335" stroke="#c2410c" stroke-width="1.8"/>
+<line x1="629" y1="318" x2="629" y2="290" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="660" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+<line x1="677" y1="318" x2="677" y2="290" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="726" y="245" width="216" height="180" rx="12" fill="#f8fafc" stroke="#e2e8f0"/><text x="834" y="267" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Kodlayıcı → dekodlayıcı</text>
+<text x="834" y="415" text-anchor="middle" font-size="11" fill="#475569">tərcümə</text>
+<rect x="748" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+<line x1="782" y1="335" x2="795" y2="335" stroke="#c2410c" stroke-width="1.8"/>
+<line x1="765" y1="382" x2="765" y2="353" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="796" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+<line x1="830" y1="335" x2="843" y2="335" stroke="#c2410c" stroke-width="1.8"/>
+<line x1="813" y1="382" x2="813" y2="353" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="844" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#16a34a" stroke-width="2"/>
+<line x1="878" y1="335" x2="891" y2="335" stroke="#c2410c" stroke-width="1.8"/>
+<line x1="861" y1="318" x2="861" y2="290" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="892" y="320" width="34" height="30" rx="7" fill="#ffffff" stroke="#16a34a" stroke-width="2"/>
+<line x1="909" y1="318" x2="909" y2="290" stroke="#334155" stroke-width="1.6" marker-end="url(#a)"/>
+</svg>

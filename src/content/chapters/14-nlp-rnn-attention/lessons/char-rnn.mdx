@@ -1,0 +1,92 @@
+<Section id="language-models">
+
+İnsan dili ardıcıllığın ən mürəkkəb növlərindən biridir. Söz sırası, qrammatika, kontekst, ikimənalılıq var. Bu fəsildə <Term id="natural-language-processing" full /> üçün RNN-lərdən və diqqət mexanizmindən istifadə edəcəyik. Növbəti fəsildə isə bugünkü standart olan transformerlərə keçəcəyik.
+
+Ən əsas NLP modeli <Term id="language-model" full />dir. O, mətndə növbəti tokenin ehtimal paylanmasını proqnozlaşdırır:
+
+$$
+P(\text{token}_t \mid \text{token}_1, \dots, \text{token}_{t-1})
+$$
+
+Bu, sadə görünür. Lakin növbəti sözü yaxşı proqnozlaşdırmaq üçün qrammatikanı, faktları, məntiqi, hətta danışanın niyyətini bilmək lazımdır. Böyük dil modelləri (ChatGPT, Claude, Gemini) məhz bu tapşırıqla öyrədilir (Fəsil 15).
+
+Başlanğıc üçün ən sadə versiyanı quraq: <Term id="char-rnn" full />. O, mətndə növbəti **simvolu** proqnozlaşdırır. Korpus kimi bu platformanın öz dərslərindən istifadə edirik: Fəsil 1–8, ~174 min simvol. Mətnlər Azərbaycan dilindədir və orijinaldır.
+
+</Section>
+
+<Section id="dataset">
+
+Təlim məlumatı mətnin özündən yaradılır. Etiketləmə lazım deyil, çünki bu, öz-özünə nəzarətli öyrənmədir:
+
+1. Hər simvola indeks verilir. Lüğət 58 simvoldan ibarətdir: hərflər, rəqəmlər, durğu işarələri.
+2. Mətndən təsadüfi 100 simvolluq parçalar kəsilir.
+3. **Hədəf** eyni parçanın bir simvol sağa sürüşdürülmüş surətidir. Hər mövqedə model növbəti simvolu proqnozlaşdırmalıdır.
+
+```python
+X = text[i : i + 100]        # "maşın öyrənməs"
+Y = text[i + 1 : i + 101]    # "aşın öyrənməsi"
+```
+
+Beləliklə hər parça 100 təlim nümunəsi verir və model ardıcıllıqdan-ardıcıllığa sxemində öyrədilir. Validasiya üçün mətnin son 10%-i ayrılır. Fəsil 13-də olduğu kimi, təsadüfi bölmək olmaz.
+
+</Section>
+
+<Section id="embeddings">
+
+Simvolu şəbəkəyə necə vermək olar? One-hot vektor (58 ölçülü, bir 1, qalanı 0) işləyər, lakin israfçıdır. Daha yaxşı yol <Term id="embedding-layer" full />dır:
+
+```python
+self.embed = nn.Embedding(num_embeddings=58, embedding_dim=32)
+```
+
+Bu, 58 × 32 ölçülü öyrənilən cədvəldir. Hər simvolun indeksi cədvəlin bir sətrini seçir. Riyazi baxımdan bu, one-hot vektoru tam bağlı qata vurmaqla eynidir, lakin xeyli sürətlidir.
+
+Söz səviyyəsində bu vektorlara <Term id="word-embedding" full /> deyilir. Təlim zamanı mənaca yaxın sözlər yaxın vektorlar alır. Məşhur misal: “kral” − “kişi” + “qadın” ≈ “kraliça”. Bu vektorlar sözlərin mənası haqqında çoxlu məlumat daşıyır. Ona görə böyük korpusda öncədən öyrədilmiş yerləşdirmələri (Word2Vec, GloVe, FastText) başqa tapşırıqlarda istifadə etmək olur.
+
+</Section>
+
+<Section id="generation">
+
+Öyrədilmiş modellə mətn yaratmaq sadədir:
+
+1. Başlanğıc mətni (prompt) modelə verin və növbəti simvolun ehtimallarını alın.
+2. Bu paylanmadan bir simvol **nümunə götürün** və mətnə əlavə edin.
+3. Yeni simvolu modelə verin. Gizli vəziyyət saxlanılır, ona görə bütün mətni təkrar emal etmək lazım deyil.
+4. İstədiyiniz uzunluğa qədər təkrarlayın.
+
+Həmişə ən ehtimallı simvolu seçsək (acgöz yanaşma), mətn tez-tez eyni ifadələri təkrarlayır. Paylanmadan nümunə götürmək isə müxtəliflik verir. Bu müxtəlifliyi <Term id="temperature" full /> idarə edir:
+
+$$
+p_i = \frac{\exp(z_i / T)}{\sum_j \exp(z_j / T)}
+$$
+
+- $T \to 0$: paylanma kəskinləşir, model demək olar ki, həmişə ən ehtimallı simvolu seçir. Mətn ehtiyatlı və təkrarçı olur.
+- $T = 1$: modelin öyrəndiyi paylanmanın özüdür.
+- $T \gt 1$: paylanma düzləşir. Mətn “yaradıcı” olur, lakin səhvləri çoxalır.
+
+Modelin keyfiyyətini ölçmək üçün <Term id="perplexity" full /> istifadə olunur: $\exp(\bar{H})$, burada $\bar{H}$ orta çarpaz entropiyadır. Bunu belə başa düşmək olar: model orta hesabla neçə variant arasında “tərəddüd edir”. Təsadüfi təxmin üçün çaşqınlıq lüğətin ölçüsünə (58) bərabərdir.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch14.code.corpus" />
+
+<PythonExample id="ch14.code.char" />
+
+- **Çaşqınlıq:** təsadüfi təxmin üçün 58, simvol tezliklərinə görə model üçün 26.8, öyrədilmiş GRU üçün isə **4.76**. Model kontekstdən çox şey öyrənib.
+- **Overfitting:** təlim itkisi daim azalır (1.587 → 1.171). Validasiya itkisi isə 750-ci addımdan sonra artmağa başlayır. Skript ən yaxşı yoxlama nöqtəsini saxlayır. Bu, erkən dayandırmadır. Validasiya hissəsi fərqli mövzulardan (Fəsil 8) ibarət olduğu üçün overfitting tez başlayır.
+- **Temperatur:** $T = 0.2$ ilə mətn qrammatik cəhətdən düzgün görünür, lakin təkrarçıdır (“bir neçə … bir neçə”). $T = 0.8$ ilə daha müxtəlifdir, bəzi sözlər uydurmadır. $T = 1.5$ ilə mənasız simvol birləşmələri çoxalır.
+
+Model “maşın öyrənməsi”, “təlim dəsti”, “ağac” kimi sözləri yalnız simvollardan öyrənib. Lakin mənanı anlamır. Mətn yerli səviyyədə inandırıcıdır, bütövlükdə isə mənasızdır. Daha böyük modellər və uzun kontekst lazımdır (Fəsil 15).
+
+</Section>
+
+<Section id="summary">
+
+- **Dil modeli** növbəti tokenin paylanmasını proqnozlaşdırır. Təlim məlumatı mətnin özündən yaradılır.
+- **Yerləşdirmə qatı** indeksi öyrənilən vektora çevirir. Söz yerləşdirmələri mənanı əks etdirir.
+- **Generasiya:** paylanmadan nümunə götürülür, gizli vəziyyət saxlanılır. **Temperatur** müxtəlifliyi idarə edir.
+- **Çaşqınlıq** = exp(çarpaz entropiya). Char-RNN-də 4.76 alındı, simvol tezliyi modelində isə 26.8.
+
+</Section>

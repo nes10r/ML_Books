@@ -1,0 +1,85 @@
+<Section id="multimodal">
+
+İnsanlar dünyanı bir neçə “kanal” ilə qavrayır: görürük, eşidirik, oxuyuruq. <Term id="multimodal-model" full /> da bir neçə növ məlumatı birlikdə emal edir. Transformerlər bunun üçün idealdır: hər şey token ardıcıllığına çevrilə bilər. Söz tokenləri, şəkil yamaqları, səs parçaları, video kadrları — hamısı tokendir.
+
+İlk multimodal transformerlər BERT-in ideyalarını genişləndirdi:
+
+- **VideoBERT** (2019) videonu vizual tokenlərə (klasterləşdirilmiş kadr əlamətləri) çevirdi. Onları nitqin mətni ilə birlikdə maskalı modelləşdirmə ilə öyrətdi. Məsələn, yemək resepti videolarında “indi soğanı doğrayın” deyiləndə nə göründüyünü öyrəndi.
+- **ViLBERT** (2019) iki axınlı arxitekturadır: biri mətn, biri şəkil üçün. Axınlar qatlar arasında **çarpaz diqqət** ilə əlaqələnir. Vizual sual-cavab kimi tapşırıqlarda uğurlu oldu.
+
+Bu modellər etiketlənmiş multimodal məlumata ehtiyac duyurdu. Belə məlumat azdır. Növbəti addım internetdəki nəhəng, lakin “küylü” məlumatdan istifadə etmək oldu.
+
+</Section>
+
+<Section id="clip">
+
+**<Term id="clip" full />** (OpenAI, 2021) internetdən toplanmış **400 milyon** şəkil–mətn cütü üzərində öyrədilib. Mətnlər şəkillərin altındakı təsvirlər və alt mətnlərdir. Arxitektura iki ayrı kodlayıcıdan ibarətdir:
+
+- **şəkil kodlayıcısı** (ViT və ya ResNet) → vektor;
+- **mətn kodlayıcısı** (transformer) → vektor.
+
+Hər iki vektor eyni ölçülü fəzaya proyeksiya edilir və normallaşdırılır. Təlim <Term id="contrastive-learning" full />dir. $N$ cütlük paketdə $N \times N$ oxşarlıq matrisi qurulur:
+
+$$
+s_{ij} = \frac{\mathbf{u}_i^\intercal \mathbf{v}_j}{\tau}, \qquad \mathcal{L} = \frac{1}{2N}\sum_{i=1}^{N}\left[-\log \frac{e^{s_{ii}}}{\sum_j e^{s_{ij}}} - \log \frac{e^{s_{ii}}}{\sum_j e^{s_{ji}}}\right]
+$$
+
+Burada $\mathbf{u}_i$ şəkil, $\mathbf{v}_j$ isə mətn yerləşdirməsidir. $\tau$ öyrənilən temperaturdur. Bu, **InfoNCE** itkisidir:
+
+- hər şəkil öz mətnini paketdəki $N - 1$ “mənfi” mətn arasından tapmalıdır, sətirlər üzrə;
+- hər mətn də öz şəklini tapmalıdır, sütunlar üzrə.
+
+Paket nə qədər böyükdürsə, mənfi nümunələr bir o qədər çox olur və tapşırıq bir o qədər çətinləşir. CLIP 32 768-lik paketlərlə öyrədilib.
+
+</Section>
+
+<Section id="simulation">
+
+Dörd şəkil və dörd mətnin yerləşdirmələri vahid çevrə üzərində. Uyğunsuzluğu və temperaturu dəyişin və itkinin necə reaksiya verdiyini görün.
+
+<Demo id="contrastive-loss" />
+
+</Section>
+
+<Section id="zero-shot">
+
+CLIP-in ən təsirli bacarığı <Term id="zero-shot-classification" full />dır. Yeni sinif dəsti üçün heç bir təlim lazım deyil:
+
+1. Hər sinif üçün mətn sorğusu yazılır, məsələn “bir **pişiyin** fotoşəkli”, “bir **itin** fotoşəkli”…
+2. Mətnlər kodlaşdırılır və bu, sinif “prototipləri” olur.
+3. Şəkil kodlaşdırılır və kosinus oxşarlığı ən böyük olan sinfə aid edilir.
+
+CLIP ImageNet-də heç bir ImageNet etiketi görmədən, ResNet-50-nin nəzarətli nəticəsinə yaxın dəqiqlik göstərdi. Eyni mexanizm **axtarışa** da imkan verir: mətnlə şəkil, şəkillə mətn axtarmaq. Sorğuların ifadəsi nəticəyə təsir edir. Bir neçə sorğunun ortası (*prompt ensembling*) dəqiqliyi artırır.
+
+CLIP bir çox sonrakı sistemin təməli oldu:
+
+- mətndən şəkil yaradan modellər (DALL·E 2, Stable Diffusion) CLIP-in mətn kodlayıcısından və ya oxşar kodlayıcılardan istifadə edir;
+- görmə–dil modelləri çox vaxt CLIP-in şəkil kodlayıcısı üzərində qurulur;
+- açıq versiyalar (OpenCLIP, SigLIP) mövcuddur.
+
+<Callout variant="warning">
+İnternet məlumatı ilə öyrədilmiş modellər onun qərəzlərini də öyrənir: stereotiplər, bəzi dillərin və mədəniyyətlərin zəif təmsil olunması. Kritik tətbiqlərdə modelin davranışını öz məlumatınızda yoxlayın.
+</Callout>
+
+</Section>
+
+<Section id="python">
+
+Kiçik CLIP: rəqəm şəkilləri üçün CNN kodlayıcısı və Azərbaycan dilində təsvirlər üçün GRU kodlayıcısı. Təsvirlər bu cür şablonlardan yaradılır: “beş rəqəmi”, “əl ilə yazılmış beş”, “bu beş rəqəmidir”. Sinif başlığı yoxdur, yalnız kontrastiv itki var.
+
+<PythonExample id="ch16.code.clip" />
+
+- **Sıfır-nümunəli təsnifat: 98.7%.** Şəkil “şəkildə X rəqəmi görünür” mətnlərindən ən oxşarına aid edilir. Bu şablon təlimdə **heç vaxt** görünməmişdi.
+- **Mətn → şəkil axtarışı:** hər sorğu üçün ilk 5 nəticənin hamısı düzgündür. “şəkildə yeddi rəqəmi görünür” sorğusunun ilk 8 nəticəsi də 7-dir.
+- **İtkinin həddi:** orta itki 1.96-da dayanır. Səbəb CLIP-in vacib bir detalıdır. 64-lük paketdə hər rəqəm ~6.4 dəfə təkrarlanır və şəkil eyni rəqəmin müxtəlif təsvirlərini ayırd edə bilmir. Nəzəri minimum təxminən $\ln 6.4 \approx 1.86$-dır. Real CLIP-də təsvirlər unikal olduğu üçün bu problem azdır.
+
+</Section>
+
+<Section id="summary">
+
+- **Multimodal transformerlər** fərqli modallıqları tokenlərə çevirib birgə emal edir: VideoBERT, ViLBERT.
+- **CLIP:** iki kodlayıcı, bir fəza. 400 M şəkil–mətn cütü üzərində simmetrik **InfoNCE** itkisi ilə öyrədilib.
+- **Sıfır-nümunəli təsnifat:** sinif adlarının mətn yerləşdirmələri ilə müqayisə. Kiçik nümunədə 98.7% alındı.
+- CLIP mətndən şəkil yaradan modellərin, görmə–dil modellərinin və semantik şəkil axtarışının əsasıdır.
+
+</Section>

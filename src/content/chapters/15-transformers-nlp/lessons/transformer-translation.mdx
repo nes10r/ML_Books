@@ -1,0 +1,69 @@
+<Section id="model">
+
+Fəsil 14-dəki tarix çevirmə tapşırığına qayıdaq. İndi onu **transformer** ilə həll edəcəyik. PyTorch-da hazır `nn.Transformer` modulu var. O, kodlayıcı və dekodlayıcı yığınlarını, çoxbaşlı diqqəti, FFN-i, qalıq bağlantılarını və LayerNorm-u ehtiva edir. Bizə yalnız bunları əlavə etmək qalır:
+
+1. **Token yerləşdirmələri** — mənbə və hədəf üçün ayrıca `nn.Embedding`.
+2. **Mövqe kodlaşdırması** — sinusoidal kodlar yerləşdirmələrə əlavə olunur. Yerləşdirmələr əvvəlcə $\sqrt{d}$-yə vurulur, çünki mövqe kodları ±1 aralığındadır.
+3. **Çıxış qatı** — hər addımda növbəti simvolun logitləri.
+
+```python
+class DateTransformer(nn.Module):
+    def __init__(self, d=64, heads=4, layers=2):
+        super().__init__()
+        self.src_embed = nn.Embedding(len(IN_CHARS) + 1, d, padding_idx=PAD)
+        self.tgt_embed = nn.Embedding(len(OUT_CHARS) + 3, d, padding_idx=PAD)
+        self.pos = PositionalEncoding(d)
+        self.transformer = nn.Transformer(d, heads, layers, layers, dim_feedforward=4 * d, batch_first=True)
+        self.out = nn.Linear(d, len(OUT_CHARS) + 3)
+```
+
+Təlim Fəsil 14-dəki kimi müəllim məcburiyyəti ilə aparılır.
+
+</Section>
+
+<Section id="masks">
+
+Transformerdə maskalar xüsusilə vacibdir. Səhv maska modeli ya “gələcəyi görməyə” (sızma), ya da doldurmanı “oxumağa” məcbur edir.
+
+| Maska | Harada | Nə üçün |
+|---|---|---|
+| `tgt_mask` (səbəbli) | Dekodlayıcının özünə diqqəti | Hər mövqe yalnız əvvəlki hədəf tokenlərini görsün |
+| `src_key_padding_mask` | Kodlayıcının özünə diqqəti | Mənbənin doldurma tokenlərinə diqqət olmasın |
+| `memory_key_padding_mask` | Dekodlayıcının çarpaz diqqəti | Dekodlayıcı mənbənin doldurmasına baxmasın |
+| `tgt_key_padding_mask` | Dekodlayıcının özünə diqqəti | Hədəfin doldurma tokenləri nəzərə alınmasın |
+
+```python
+causal = nn.Transformer.generate_square_subsequent_mask(T)    # üçbucaqlı −∞ maska
+z = self.transformer(src_emb, tgt_emb, tgt_mask=causal,
+                     src_key_padding_mask=src == PAD, memory_key_padding_mask=src == PAD,
+                     tgt_key_padding_mask=tgt_in == PAD, tgt_is_causal=True)
+```
+
+**Proqnoz zamanı** dekodlayıcı tokenləri bir-bir yaradır. Hər addımda bütün prefiks yenidən emal olunur. Bu, sadə, lakin israfçı yanaşmadır. Real sistemlərdə əvvəlki addımların açar və qiymətləri yaddaşda saxlanılır və təkrar hesablanmır. Buna **KV-keş** deyilir (Fəsil 17).
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch15.code.dates" />
+
+<PythonExample id="ch15.code.transformer" />
+
+| Model (eyni məlumat, 10 dövr) | Parametr | Tam uyğunluq |
+|---|---|---|
+| Diqqətsiz RNN (Fəsil 14) | 127 598 | 0.362 |
+| Diqqətli RNN (Fəsil 14) | 259 054 | **1.000** |
+| Transformer (2 + 2 qat, d = 64) | 237 390 | 0.965 |
+
+- Transformer diqqətsiz RNN-dən çox yaxşıdır və nümunə cümlələrin hamısını düzgün çevirir. Fəsil 14-də diqqətsiz modelin səhv etdiyi “iyirmi dörd mart …” də bura daxildir.
+- Lakin bu kiçik tapşırıqda **diqqətli RNN-dən bir az pis** çıxdı. Bu, gözlənilən haldır. Transformerin rekurrensiya kimi “daxili” sıra anlayışı yoxdur, mövqeni yalnız mövqe kodlarından öyrənməlidir. Ona görə adətən daha çox məlumat, daha uzun təlim və öyrənmə sürətinin isinməsi tələb edir. Onun üstünlükləri (paralellik, uzaq əlaqələr, miqyaslanma) böyük məlumat və böyük modellərdə özünü göstərir. Tapşırıqda bunu özünüz yoxlaya bilərsiniz.
+
+</Section>
+
+<Section id="summary">
+
+- `nn.Transformer` kodlayıcı və dekodlayıcı yığınlarını ehtiva edir. Bizə yerləşdirmələr, mövqe kodları və çıxış qatı lazımdır.
+- **Dörd maska:** səbəbli `tgt_mask` və mənbə, yaddaş və hədəf üçün doldurma maskaları.
+- Proqnozda tokenlər bir-bir yaradılır. **KV-keş** təkrar hesablamanın qarşısını alır.
+
+</Section>

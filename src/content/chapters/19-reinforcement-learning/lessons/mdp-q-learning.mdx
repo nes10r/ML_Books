@@ -1,0 +1,98 @@
+<Section id="mdp">
+
+Siyasət qradiyentləri siyasəti birbaşa yaxşılaşdırır. İkinci böyük ailə başqa sual verir: **hər vəziyyət (və ya hərəkət) nə qədər dəyərlidir?** Bunu bilsək, ən dəyərli hərəkəti seçmək kifayətdir.
+
+Riyazi çərçivə <Term id="markov-decision-process" full />dir (Riçard Bellman, 1950-ci illər). O, aşağıdakılardan ibarətdir:
+
+- vəziyyətlər $s$ və hərəkətlər $a$;
+- keçid ehtimalları $T(s, a, s')$ — $s$-də $a$ edildikdə $s'$-ə düşmə ehtimalı;
+- mükafatlar $R(s, a, s')$;
+- endirim əmsalı $\gamma$.
+
+**Markov xüsusiyyəti:** növbəti vəziyyət yalnız indiki vəziyyətdən və hərəkətdən asılıdır, keçmiş tarixdən yox. CartPole-da 4 ədəd bu şərti ödəyir. Bir kadrlıq Atari şəkli isə ödəmir: topun hansı istiqamətdə getdiyini görmək üçün bir neçə kadr lazımdır.
+
+Bu dərsin nümunəsi 4×4 **buzlu göldür**. Agent başlanğıcdan (S) hədəfə (G) getməlidir. Çuxura (H) düşsə, epizod mükafatsız bitir. Buz sürüşkəndir: agent 80% ehtimalla seçdiyi istiqamətə, 10%+10% ehtimalla isə perpendikulyar istiqamətlərə gedir. Hədəfə çatmaq +1 verir.
+
+</Section>
+
+<Section id="bellman">
+
+Optimal vəziyyət dəyəri $V^*(s)$ — $s$-dən başlayıb optimal davranmaqla gözlənilən endirimli qaytarımdır. O, <Term id="bellman-equation" full />ni ödəyir:
+
+$$
+V^*(s) = \max_a \sum_{s'} T(s, a, s')\left[R(s, a, s') + \gamma\, V^*(s')\right]
+$$
+
+Sözlə: optimal dəyər = ən yaxşı hərəkətin “dərhal mükafat + növbəti vəziyyətin endirimli optimal dəyəri” üzrə gözləntisi.
+
+Model ($T$ və $R$) məlumdursa, <Term id="value-iteration" full /> bu tənliyi sabit nöqtəyə qədər təkrar tətbiq edir: bütün dəyərləri 0 götürüb sağ tərəfi təkrar hesablayırıq. Dəyərlər optimala yığılır.
+
+Praktikada vəziyyət–hərəkət cütlərinin dəyərləri daha faydalıdır — <Term id="q-value" full />:
+
+$$
+Q^*(s, a) = \sum_{s'} T(s, a, s')\left[R(s, a, s') + \gamma \max_{a'} Q^*(s', a')\right]
+$$
+
+$Q^*$ məlum olduqda optimal siyasət trivialdır: $\pi^*(s) = \arg\max_a Q^*(s, a)$.
+
+</Section>
+
+<Section id="td-q-learning">
+
+Reallıqda agent keçid ehtimallarını bilmir. <Term id="temporal-difference" full /> bu halda təcrübədən öyrənir: hər keçiddən $(s, a, r, s')$ sonra təxmin “mükafat + növbəti vəziyyətin təxmini dəyəri” hədəfinə doğru bir az çəkilir.
+
+<Term id="q-learning" full /> (Uotkins, 1989) bunu Q-dəyərlərə tətbiq edir:
+
+$$
+Q(s, a) \leftarrow Q(s, a) + \alpha\Big[\underbrace{r + \gamma \max_{a'} Q(s', a')}_{\text{TD target}} - Q(s, a)\Big]
+$$
+
+Burada $\alpha$ öyrənmə sürətidir. Qeyd etmək lazımdır ki, hədəfdə **növbəti hərəkət üzrə maksimum** götürülür, agentin real olaraq etdiyi hərəkət yox. Ona görə Q-öyrənmə **siyasətdən kənar** (off-policy) alqoritmdir: agent təsadüfi davranışla da optimal siyasətin dəyərlərini öyrənə bilir. Kifayət qədər kəşfiyyat və azalan $\alpha$ ilə Q-öyrənmə $Q^*$-a yığılır.
+
+</Section>
+
+<Section id="simulation">
+
+Buzlu göldə Q-öyrənmə. Əvvəlcə “Optimal” görünüşünə baxın — bu, dəyər iterasiyasının nəticəsidir. Sonra Q-öyrənmə ilə epizodlar əlavə edin və cədvəlin necə dolduğunu izləyin.
+
+<Demo id="gridworld-qlearning" />
+
+</Section>
+
+<Section id="exploration">
+
+Agent yalnız ən yaxşı **məlum** hərəkəti seçsə, heç vaxt daha yaxşısını tapmaya bilər. Daim təsadüfi davransa isə öyrəndiyindən istifadə etmir. Bu, <Term id="exploration-exploitation" full />dır.
+
+Ən təmiz forması <Term id="multi-armed-bandit" full />dir: bir neçə “slot maşını qolu”, hər birinin naməlum orta mükafatı var. Strategiyalar:
+
+- **Acgöz** — həmişə indiyə qədər ən yaxşı orta verən qol. İlk şanslı qolda ilişib qala bilər.
+- **<Term id="epsilon-greedy" full />** — $\varepsilon$ ehtimalla təsadüfi qol, əks halda acgöz seçim. Sadədir, lakin həmişə $\varepsilon$ payı qədər “israf” edir. Praktikada $\varepsilon$ tədricən azaldılır, məsələn 1-dən 0.05-ə.
+- **<Term id="upper-confidence-bound" full />** — hər qolun təxmininə qeyri-müəyyənlik bonusu əlavə olunur: $\hat{q}_a + c\sqrt{\ln t / n_a}$. Az sınanmış qollar “şübhə payı” alır.
+
+<Demo id="bandit-exploration" />
+
+Böyük vəziyyət fəzalarında kəşfiyyat daha çətindir. Burada “maraq” bonusları istifadə olunur: agent yeni, gözlənilməz vəziyyətlərə görə daxili mükafat alır.
+
+</Section>
+
+<Section id="python">
+
+Dəyər iterasiyası və üç fərqli $\varepsilon$ ilə Q-öyrənmə (20 000 epizod, $\gamma = 0.95$, $\alpha = 0.1$):
+
+<PythonExample id="ch19.code.qlearn" />
+
+- **Dəyər iterasiyası** 40 iterasiyada yığılır, başlanğıcın optimal dəyəri $V^*(S) = 0.531$-dir. Optimal siyasətin bəzi oxları qəribə görünür (divara doğru). Bu, sürüşmə riskini azaltmaq üçündür: agent çuxurdan uzaq istiqaməti seçir.
+- **$\varepsilon = 0$:** kəşfiyyat olmadan agent hədəfə heç vaxt çatmır. Q-cədvəli sıfır qalır və acgöz seçim həmişə eyni hərəkəti verir.
+- **$\varepsilon = 0.1$:** öyrənilmiş acgöz siyasət 16 xanadan 14-də optimal siyasətlə üst-üstə düşür, orta endirimli qaytarımı (0.525) optimala (0.526) bərabərdir.
+- **$\varepsilon = 0.5$** ilə Q-dəyərlər ən dəqiq təxmin olunur ($\lvert Q - Q^* \rvert$ maks 0.146) və 15 xana üst-üstə düşür. Lakin fərqli qalan **bir** xana kifayətdir: bu siyasət hədəfə daha tez-tez çatır (80% vs optimalın 73%-i), endirimli qaytarımı isə aşağıdır (0.403). Bu, ziddiyyət deyil: o, daha uzun, ehtiyatlı yollar seçir, $\gamma \lt 1$ isə gecikmiş mükafatı cəzalandırır. Optimal siyasət uğur payını deyil, **məhz qaytarımı** maksimuma çatdırır.
+
+</Section>
+
+<Section id="summary">
+
+- **MDP:** vəziyyətlər, hərəkətlər, keçid ehtimalları, mükafatlar, $\gamma$; Markov xüsusiyyəti.
+- **Bellman tənliyi** optimal dəyəri rekursiv ifadə edir. Model məlum olduqda **dəyər iterasiyası** onu həll edir.
+- **Q-öyrənmə** modeli bilmədən TD yeniləmələri ilə $Q^*$-ı öyrənir. O, siyasətdən kənar alqoritmdir.
+- **Kəşfiyyat–istifadə:** ε-acgöz, UCB. Kəşfiyyatsız agent ilişib qalır.
+
+</Section>

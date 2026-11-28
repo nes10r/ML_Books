@@ -1,0 +1,130 @@
+<Section id="l1-l2">
+
+Dərin şəbəkənin minlərlə, hətta milyonlarla parametri var. O, təlim dəstini, hətta təsadüfi etiketləri belə, asanlıqla əzbərləyə bilər. Ona görə <Term id="regularization" full /> vacibdir. Fəsil 4-dəki üsullar burada da işləyir: erkən dayandırma, ℓ₁ və ℓ₂ cəzaları.
+
+ℓ₂ requlyarlaşdırması itkiyə çəkilərin kvadratları cəmini əlavə edir: $J + \frac{\alpha}{2} \lVert \mathbf{w} \rVert^2$. SGD üçün bu, hər addımda çəkiləri bir az sıfıra doğru kiçiltməyə ekvivalentdir. Bu, <Term id="weight-decay" full />dır:
+
+$$
+\mathbf{w} \leftarrow \mathbf{w} - \eta \nabla J - \eta \alpha \mathbf{w}
+$$
+
+Adam kimi adaptiv optimizatorlarda isə ℓ₂ itkisi və çəki azalması **eyni deyil**: ℓ₂ qradiyenti də adaptiv miqyaslamaya düşür və zəifləyir. Ona görə Adam ilə **AdamW** (`weight_decay=...`) istifadə olunur. ℓ₁ çəkiləri sıfıra itələyir və seyrək model verir, lakin dərin şəbəkələrdə nadir hallarda istifadə olunur.
+
+</Section>
+
+<Section id="dropout">
+
+<Term id="dropout" full /> dərin şəbəkələr üçün ən məşhur requlyarlaşdırma üsuludur. 2012-ci ildə Cefri Hinton təklif edib. Alqoritm sadədir:
+
+- **Təlim zamanı** hər addımda hər neyron $p$ ehtimalı ilə müvəqqəti “söndürülür”, yəni çıxışı 0 olur. $p$ adətən 10–50% olur.
+- Qalan neyronların çıxışları $1/(1-p)$-yə vurulur ki, gözlənilən cəm dəyişməsin. Bu, *inverted dropout* adlanır.
+- **Test zamanı** heç bir neyron söndürülmür.
+
+```python
+nn.Sequential(nn.Linear(64, 256), nn.ReLU(), nn.Dropout(0.5),
+              nn.Linear(256, 256), nn.ReLU(), nn.Dropout(0.5),
+              nn.Linear(256, 10))
+```
+
+Niyə işləyir? Hər neyron bilir ki, qonşuları istənilən an yox ola bilər. Ona görə tək bir neyrona həddən artıq güvənə bilmir və daha dayanıqlı, paylanmış əlamətlər öyrənməli olur. Digər baxış belədir: hər addımda fərqli bir “alt şəbəkə” öyrədilir, test zamanı isə faktiki olaraq bu alt şəbəkələrin ortası götürülür. Bu, bir növ ansambldır (Fəsil 6).
+
+`model.train()` və `model.eval()` arasında keçid burada kritikdir. Unutsanız, test zamanı da neyronlar söndürüləcək.
+
+</Section>
+
+<Section id="mc-dropout">
+
+2016-cı ildə Yarin Qal və Zubin Qahramani maraqlı bir şey göstərdilər: dropout ilə öyrədilmiş şəbəkə əslində Bayes modelinin yaxınlaşmasıdır. Bundan praktiki bir üsul çıxır: <Term id="mc-dropout" full />.
+
+1. Proqnoz zamanı dropout-u **söndürmürük**.
+2. Eyni girişi $T$ dəfə (məsələn, 100) şəbəkədən keçiririk. Hər dəfə fərqli neyronlar söndürülür və fərqli nəticə alınır.
+3. Proqnozların **ortası** adətən adi proqnozdan bir az dəqiq olur. **Yayılması** (std) isə modelin bu nümunədə nə qədər əmin olmadığını göstərir.
+
+```python
+model.train()                       # dropout aktiv (modeldə BatchNorm yoxdursa!)
+with torch.no_grad():
+    probas = torch.stack([model(X).softmax(dim=1) for _ in range(100)])
+mean, std = probas.mean(dim=0), probas.std(dim=0)
+```
+
+Qeyri-müəyyənlik təxmini təhlükəli səhvlərin bahalı olduğu yerlərdə qiymətlidir: tibb, avtonom sürücülük, maliyyə. Model əmin deyilsə, qərarı insana ötürmək olar. Modeldə BatchNorm varsa, `model.train()` əvəzinə yalnız dropout qatlarını təlim rejiminə keçirin.
+
+</Section>
+
+<Section id="simulation">
+
+Bu demoda şəbəkə dropout ilə brauzerdə öyrədilir. Məlumatın ortasında boşluq var. Proqnoz zamanı dropout aktiv saxlanılır.
+
+<Demo id="mc-dropout" />
+
+Məlumat olan yerlərdə zolaq dardır. Boşluqda və xüsusən kənarlarda, yəni ekstrapolyasiyada, zolaq genişlənir. Model “bilmədiyini bilir”. Adi proqnoz isə hər yerdə eyni dərəcədə özünəinamlı görünərdi.
+
+</Section>
+
+<Section id="max-norm">
+
+<Term id="max-norm-regularization" full /> hər neyronun giriş çəkiləri vektorunun normasını məhdudlaşdırır: $\lVert \mathbf{w} \rVert_2 \le r$. Bu, itkiyə əlavə həd yazmaqla deyil, hər addımdan sonra çəkiləri lazım gəldikdə yenidən miqyaslamaqla edilir:
+
+```python
+with torch.no_grad():
+    for m in model:
+        if isinstance(m, nn.Linear):
+            m.weight.copy_(torch.renorm(m.weight, p=2, dim=0, maxnorm=r))
+```
+
+Kiçik $r$ daha güclü requlyarlaşdırma deməkdir. Max-norm qradiyentlərin partlamasına qarşı da kömək edir və dropout ilə birlikdə yaxşı işləyir.
+
+</Section>
+
+<Section id="guidelines">
+
+Bu fəslin bütün üsullarını yekunlaşdıran **defolt konfiqurasiya**:
+
+| Hiperparametr | Defolt seçim |
+|---|---|
+| Başlanğıc | He |
+| Aktivasiya | ReLU (dayaz), GELU/Swish (dərin) |
+| Normallaşdırma | Dayaz: yoxdur. Dərin: BatchNorm (şəkillər), LayerNorm (ardıcıllıqlar) |
+| Requlyarlaşdırma | Erkən dayandırma + çəki azalması, lazım olduqda dropout |
+| Optimizator | AdamW (və ya SGD + Nesterov) |
+| Öyrənmə sürəti cədvəli | İsinmə + kosinus və ya 1cycle |
+
+Əlavə qaydalar:
+
+- Ardıcıl tam bağlı şəbəkə və standartlaşdırılmış girişlər varsa, SELU + LeCun özü-özünü normallaşdırır (alpha dropout istifadə edin).
+- Sürətli proqnoz lazımdırsa, BatchNorm-u əvvəlki qata birləşdirin, seyrək model üçün ℓ₁ istifadə edin, kvantlaşdırmanı nəzərdən keçirin (Fəsil 17).
+- Riskli tətbiqlərdə qeyri-müəyyənlik təxmini üçün MC dropout istifadə edin.
+- **Hər şeydən əvvəl** oxşar tapşırıq üçün öncədən öyrədilmiş model axtarın.
+
+</Section>
+
+<Section id="python">
+
+Overfitting-i aydın göstərmək üçün çətin şərait yaradırıq: cəmi 500 təlim şəkli var və etiketlərin ~25%-i təsadüfi sinfə dəyişdirilib. Böyük şəbəkə (2 × 256) küyü də əzbərləyəcək.
+
+<PythonExample id="ch11.code.regularization" />
+
+| Üsul | Təlim (küylü) | Test | Test itkisi |
+|---|---|---|---|
+| Requlyarlaşdırmasız | 1.000 | 0.758 | 1.504 |
+| Çəki azalması 1.0 | 1.000 | 0.780 | 0.818 |
+| Dropout 0.5 | 0.992 | 0.787 | 1.500 |
+| **Max-norm r = 0.5** | 0.858 | **0.836** | **0.720** |
+
+- Requlyarlaşdırmasız model **100%** təlim dəqiqliyinə çatdı, yəni səhv etiketləri də əzbərlədi. Testdə isə cəmi 0.758 verdi.
+- Max-norm küylü etiketləri əzbərləməyə imkan vermədi (təlim 0.858). Nəticədə ən yaxşı ümumiləşdirdi.
+- Çəki azalması dəqiqliyi az dəyişdi, lakin test itkisini 1.504-dən 0.818-ə endirdi. Model daha az “özünəinamlı səhv” edir.
+- **MC dropout:** düzgün proqnozların orta əminliyi 0.774, səhvlərinki 0.538-dir. Qeyri-müəyyənlik (std) də səhvlərdə böyükdür: 0.301 vs 0.206. Bu, səhv ola biləcək proqnozları qabaqcadan seçməyə imkan verir.
+
+</Section>
+
+<Section id="summary">
+
+- **Çəki azalması** = SGD üçün ℓ₂. Adam ilə **AdamW** istifadə edin.
+- **Dropout:** təlimdə neyronlar təsadüfi söndürülür, testdə söndürülmür. `train()` və `eval()` arasında keçidi unutmayın.
+- **MC dropout** test zamanı dropout ilə çoxlu proqnoz verir. Ortası daha dəqiqdir, yayılması isə qeyri-müəyyənlikdir.
+- **Max-norm** çəkilərin normasını məhdudlaşdırır. Küylü etiketli nümunədə ən yaxşı nəticəni verdi (0.758 → 0.836).
+
+Fəsil 11-i tamamladınız. Bilikləri yoxlamaq üçün [yekun testi](/exercises/ch11.quiz.final) həll edin.
+
+</Section>

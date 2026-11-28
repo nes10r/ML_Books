@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" font-family="Inter, system-ui, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">PyTorch-da təlimin quruluşu</title>
+<desc id="d">Dataset, DataLoader, model, itki funksiyası və backward; sonra optimizer.step və optimizer.zero_grad ilə dövr təkrarlanır.</desc>
+<rect width="960" height="380" rx="20" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker></defs>
+<rect x="10" y="90" width="140" height="70" rx="14" fill="#f8fafc" stroke="#0f766e" stroke-width="2.5"/><text x="80" y="122" text-anchor="middle" font-size="15" font-weight="700" fill="#0f766e" font-family="ui-monospace, monospace">Dataset</text><text x="80" y="145" text-anchor="middle" font-size="12" fill="#475569">TensorDataset</text>
+<line x1="152" y1="125" x2="166" y2="125" stroke="#334155" stroke-width="2" marker-end="url(#a)"/>
+<rect x="170" y="90" width="140" height="70" rx="14" fill="#f8fafc" stroke="#0f766e" stroke-width="2.5"/><text x="240" y="122" text-anchor="middle" font-size="15" font-weight="700" fill="#0f766e" font-family="ui-monospace, monospace">DataLoader</text><text x="240" y="145" text-anchor="middle" font-size="12" fill="#475569">mini-paketlər</text>
+<line x1="312" y1="125" x2="346" y2="125" stroke="#334155" stroke-width="2" marker-end="url(#a)"/>
+<rect x="350" y="90" width="140" height="70" rx="14" fill="#f8fafc" stroke="#4f46e5" stroke-width="2.5"/><text x="420" y="122" text-anchor="middle" font-size="15" font-weight="700" fill="#4f46e5" font-family="ui-monospace, monospace">model(X)</text><text x="420" y="145" text-anchor="middle" font-size="12" fill="#475569">nn.Module · irəli keçid</text>
+<line x1="492" y1="125" x2="526" y2="125" stroke="#334155" stroke-width="2" marker-end="url(#a)"/>
+<rect x="530" y="90" width="140" height="70" rx="14" fill="#f8fafc" stroke="#c2410c" stroke-width="2.5"/><text x="600" y="122" text-anchor="middle" font-size="15" font-weight="700" fill="#c2410c" font-family="ui-monospace, monospace">loss_fn</text><text x="600" y="145" text-anchor="middle" font-size="12" fill="#475569">itki L(ŷ, y)</text>
+<line x1="672" y1="125" x2="726" y2="125" stroke="#334155" stroke-width="2" marker-end="url(#a)"/>
+<rect x="730" y="90" width="140" height="70" rx="14" fill="#f8fafc" stroke="#dc2626" stroke-width="2.5"/><text x="800" y="122" text-anchor="middle" font-size="15" font-weight="700" fill="#dc2626" font-family="ui-monospace, monospace">loss.backward()</text><text x="800" y="145" text-anchor="middle" font-size="12" fill="#475569">qradiyentlər</text>
+<rect x="560" y="240" width="200" height="60" rx="14" fill="#f8fafc" stroke="#7c3aed" stroke-width="2.5"/><text x="660" y="268" text-anchor="middle" font-size="15" font-weight="700" fill="#7c3aed" font-family="ui-monospace, monospace">optimizer.step()</text><text x="660" y="289" text-anchor="middle" font-size="12" fill="#475569">θ ← θ − η·∇θ L</text>
+<rect x="250" y="240" width="220" height="60" rx="14" fill="#f8fafc" stroke="#7c3aed" stroke-width="2.5"/><text x="360" y="268" text-anchor="middle" font-size="15" font-weight="700" fill="#7c3aed" font-family="ui-monospace, monospace">optimizer.zero_grad()</text><text x="360" y="289" text-anchor="middle" font-size="12" fill="#475569">.grad ← 0</text>
+<path d="M800,162 L800,270 L762,270" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#a)"/>
+<line x1="558" y1="270" x2="472" y2="270" stroke="#334155" stroke-width="2" marker-end="url(#a)"/>
+<path d="M248,270 L240,270 L240,162" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#a)"/>
+<text x="480" y="50" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">Hər mini-paket üçün təkrarlanan dövr</text>
+<text x="480" y="345" text-anchor="middle" font-size="13" fill="#475569">Növbəti paket → yenidən irəli keçid. Bütün paketlər bitəndə bir dövr (epoch) tamamlanır; sonra model.eval() ilə validasiya.</text>
+</svg>

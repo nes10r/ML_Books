@@ -1,0 +1,87 @@
+<Section id="dalle">
+
+CLIP şəkli və mətni **anlayır**. Bəs mətndən şəkil **yaratmaq** olarmı? 2021-ci ildə OpenAI-ın **DALL·E** modeli “avokado formalı kreslo” kimi heç vaxt görülməmiş təsvirlərdən inandırıcı şəkillər yaradaraq hamını heyrətləndirdi.
+
+İlk DALL·E-nin ideyası belədir: hər şeyi tokenlərə çevirib dil modeli kimi öyrətmək.
+
+1. **Diskret variasiyalı avtokodlayıcı** (dVAE, Fəsil 18) 256×256 şəkli 32×32 = 1 024 diskret “şəkil tokeninə” çevirir. Lüğət 8 192 tokendən ibarətdir.
+2. Mətn tokenləri (BPE) və şəkil tokenləri bir ardıcıllığa birləşdirilir. 12 milyard parametrli yalnız dekodlayıcılı transformer növbəti tokeni proqnozlaşdırmağa öyrədilir (Fəsil 15).
+3. Generasiyada mətn verilir və model şəkil tokenlərini bir-bir yaradır. dVAE-nin dekodlayıcısı tokenləri yenidən şəkilə çevirir. Çoxlu namizəd yaradılır və CLIP ən uyğun olanları seçir.
+
+Sonrakı nəsillər (DALL·E 2 və 3, Imagen, Stable Diffusion, Midjourney) **diffuziya modellərinə** keçdi. Bu modellər küydən başlayıb şəkli addım-addım “təmizləyir” və mətn yerləşdirməsi ilə idarə olunur (Fəsil 18).
+
+</Section>
+
+<Section id="perceiver">
+
+Hər modallıq üçün ayrı arxitektura qurmaq əvəzinə, istənilən növ məlumatı qəbul edən **universal** model qurmaq olarmı? Problem uzunluqdadır. Bir şəkildə on minlərlə piksel, bir saniyəlik səsdə 48 000 nümunə var. Transformerin kvadratik diqqəti belə uzunluqlarla işləyə bilmir.
+
+**<Term id="perceiver" full />** (DeepMind, 2021) bunu belə həll edir:
+
+- Kiçik, öyrənilən **gizli massiv** götürülür, məsələn 512 vektor.
+- Gizli massiv uzun girişə **çarpaz diqqət** yetirir: sorğular gizli massivdən, açar və qiymətlər girişdən gəlir. Dəyər giriş uzunluğu ilə **xətti** artır.
+- Sonra gizli massiv daxilində adi özünə diqqət qatları gəlir. Onların dəyəri giriş ölçüsündən asılı deyil.
+- Bu bloklar təkrarlanır. Giriş hər dəfə yenidən “oxunur”.
+
+Giriş istənilən modallıq ola bilər: pikseller, səs, nöqtə buludları. Mövqe məlumatı Fourier əlamətləri ilə əlavə olunur. **Perceiver IO** çıxış tərəfini də ümumiləşdirdi. Çıxış sorğuları ilə istənilən strukturlu nəticə almaq olur: piksel üzrə seqmentasiya, optik axın, mətn.
+
+</Section>
+
+<Section id="vlm">
+
+Ən praktik multimodal modellər <Term id="vision-language-model" full />lərdir. Onlar şəkillər haqqında söhbət edir, sualları cavablandırır, sənədləri oxuyur, qrafikləri təhlil edir. Əsas ideya güclü, öncədən öyrədilmiş komponentləri **birləşdirməkdir**: görmə kodlayıcısını (çox vaxt CLIP) <Term id="large-language-model" full /> ilə.
+
+- **Flamingo** (DeepMind, 2022):
+  - Dondurulmuş dil modelinin qatları arasına yeni **çarpaz diqqət qatları** əlavə olunur. Bu qatlar şəkil əlamətlərinə baxır.
+  - Perceiver tipli “resampler” istənilən sayda şəkil əlamətini sabit sayda vizual tokenə endirir.
+  - Mətn və şəkillər bir-birinin arasında ola bilər. Model az-nümunəli öyrənməni şəkillərlə də bacarır: bir neçə “şəkil → cavab” nümunəsi kifayət edir.
+- **BLIP** (2022) şəkil–mətn uyğunluğunu, kontrastiv öyrənməni və mətn yaratmağı birləşdirdi. Küylü internet təsvirlərini model özü təmizləyir: yeni təsvirlər yaradır və pis olanları süzgəcdən keçirir.
+- **BLIP-2** (2023) daha səmərəlidir. Həm şəkil kodlayıcısı, həm də dil modeli **dondurulur**. Yalnız kiçik körpü, yəni **Q-Former**, öyrədilir. Q-Former öyrənilən sorğularla şəkil əlamətlərindən dil modelinin “anladığı” 32 vizual token çıxarır.
+- **LLaVA** (2023) daha da sadədir. CLIP-in yamaq əlamətləri xətti qat (və ya kiçik MLP) ilə dil modelinin token fəzasına proyeksiya edilir. Sonra model şəkil–təlimat cütləri ilə SFT-dən keçirilir (Fəsil 15).
+
+Bu gün GPT-4o, Claude, Gemini kimi köməkçilər **yerli multimodaldır**: şəkilləri, sənədləri, bəzən səsi və videonu da birbaşa qəbul edir.
+
+</Section>
+
+<Section id="practice">
+
+Multimodal tapşırıq üçün hansı yanaşmanı seçmək lazımdır?
+
+| Tapşırıq | Yanaşma |
+|---|---|
+| Şəkil axtarışı, sıfır-nümunəli təsnifat, dublikatların tapılması | CLIP / SigLIP yerləşdirmələri |
+| Şəkil haqqında sual-cavab, sənəd və qrafiklərin oxunması | Görmə–dil modeli (açıq: LLaVA, Qwen-VL, Idefics; və ya API) |
+| Şəkil təsviri, alt mətn | BLIP-2 və ya görmə–dil modeli |
+| Mətndən şəkil yaratmaq | Diffuziya modelləri (Fəsil 18) |
+| Nitqin tanınması və tərcüməsi | Whisper (kodlayıcı–dekodlayıcı transformer) |
+
+Hugging Face-də bu modellərin əksəriyyəti `pipeline` ilə bir neçə sətirdə işə düşür:
+
+```python
+# pip install transformers pillow   (modellər internetdən yüklənir)
+from transformers import pipeline
+
+clf = pipeline("zero-shot-image-classification", model="<CLIP modeli>")
+clf("foto.jpg", candidate_labels=["pişik", "it", "quş"])
+
+vqa = pipeline("image-text-to-text", model="<görmə–dil modeli>")
+vqa([{"role": "user", "content": [{"type": "image", "url": "foto.jpg"},
+                                   {"type": "text", "text": "Şəkildə nə var?"}]}], max_new_tokens=60)
+```
+
+<Callout variant="warning">
+Görmə–dil modelləri də halüsinasiya edir: şəkildə olmayan obyektləri “görə”, mətni səhv oxuya, saymaqda yanıla bilər. Vacib qərarlarda nəticələri yoxlayın.
+</Callout>
+
+</Section>
+
+<Section id="summary">
+
+- **DALL·E:** şəkillər diskret tokenlərə çevrilir və mətn + şəkil tokenləri yalnız dekodlayıcılı transformerlə proqnozlaşdırılır. Sonrakı nəsillər diffuziyaya keçdi.
+- **Perceiver:** kiçik gizli massiv istənilən uzun və istənilən modallıqlı girişə çarpaz diqqət yetirir. Dəyər xəttidir.
+- **Görmə–dil modelləri:** öncədən öyrədilmiş görmə kodlayıcısı + dil modeli + körpü (Flamingo-nun çarpaz diqqəti, BLIP-2-nin Q-Former-i, LLaVA-nın proyeksiyası).
+- Praktikada: axtarış üçün CLIP, sual-cavab üçün görmə–dil modeli, generasiya üçün diffuziya.
+
+Fəsil 16-nı tamamladınız. Bilikləri yoxlamaq üçün [yekun testi](/exercises/ch16.quiz.final) həll edin.
+
+</Section>

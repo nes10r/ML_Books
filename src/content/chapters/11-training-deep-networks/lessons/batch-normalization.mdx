@@ -1,0 +1,87 @@
+<Section id="batchnorm">
+
+Yaxşı başlanğıc qradiyent problemini təlimin **əvvəlində** azaldır. Təlim gedərkən isə çəkilər dəyişir və qatların girişlərinin paylanması yenidən “sürüşə” bilər. 2015-ci ildə Sergey İoffe və Kristian Şeqedi bunun üçün <Term id="batch-normalization" full />nı təklif etdilər. Bu, qatlar arasına qoyulan və hər mini-paketdə aşağıdakıları edən əməliyyatdır:
+
+$$
+\boldsymbol{\mu}_B = \frac{1}{m_B}\sum_{i=1}^{m_B} \mathbf{x}^{(i)}, \qquad \boldsymbol{\sigma}_B^2 = \frac{1}{m_B}\sum_{i=1}^{m_B} \left(\mathbf{x}^{(i)} - \boldsymbol{\mu}_B\right)^2
+$$
+
+$$
+\hat{\mathbf{x}}^{(i)} = \frac{\mathbf{x}^{(i)} - \boldsymbol{\mu}_B}{\sqrt{\boldsymbol{\sigma}_B^2 + \varepsilon}}, \qquad \mathbf{z}^{(i)} = \boldsymbol{\gamma} \odot \hat{\mathbf{x}}^{(i)} + \boldsymbol{\beta}
+$$
+
+1. Hər əlamət paket daxilində **mərkəzləşdirilir və normallaşdırılır**: orta 0, std 1.
+2. Sonra öyrənilən $\boldsymbol{\gamma}$ (miqyas) və $\boldsymbol{\beta}$ (sürüşmə) parametrləri tətbiq olunur. Şəbəkə hər qat üçün optimal miqyası özü seçir. Lazım gələrsə, normallaşdırmanı tamamilə “geri qaytara” da bilər.
+
+**Testdə** paket ola bilməz: bir nümunə üçün orta hesablamaq mənasızdır. Ona görə BatchNorm təlim zamanı paketlərin ortası və dispersiyası üzrə **hərəkətli ortalar** toplayır (`running_mean`, `running_var`). Test zamanı (`model.eval()`) onlardan istifadə edir. Təlim və test rejimləri arasında keçidi unutmaq tipik səhvdir.
+
+Batch Normalization-ın üstünlükləri:
+
+- daha dərin şəbəkələr və daha böyük öyrənmə sürətləri;
+- başlanğıca daha az həssaslıq;
+- yüngül requlyarlaşdırıcı effekt: paket statistikası küy əlavə edir.
+
+Zəif cəhətləri də var: hər qatda əlavə hesablama, kiçik paketlərdə qeyri-sabitlik və təlim/test fərqi. BatchNorm adətən `Linear` (və ya `Conv`) qatı ilə aktivasiya arasına qoyulur. Bu halda `Linear` qatının sürüşməsi lazımsızdır (`bias=False`), çünki $\boldsymbol{\beta}$ onun rolunu oynayır.
+
+</Section>
+
+<Section id="layernorm">
+
+<Term id="layer-normalization" full /> eyni ideyanı fərqli oxda tətbiq edir. Paket üzrə deyil, **hər nümunənin öz əlamətləri üzrə** normallaşdırır:
+
+- paket ölçüsündən asılı deyil, hətta bir nümunə ilə də işləyir;
+- təlim və testdə **eyni** davranır, hərəkətli ortalar lazım deyil;
+- ardıcıllıqlarda (RNN, Fəsil 13) və transformerlərdə (Fəsil 15) standartdır.
+
+```python
+nn.BatchNorm1d(64)   # paket boyu: hər neyron üçün ayrıca μ, σ
+nn.LayerNorm(64)     # nümunə daxilində: hər nümunə üçün ayrıca μ, σ
+```
+
+</Section>
+
+<Section id="clipping">
+
+Qradiyentlər partlayırsa, onları sadəcə məhdudlaşdırmaq olar. Bu, <Term id="gradient-clipping" full />dir. Xüsusən rekurrent şəbəkələrdə geniş istifadə olunur, çünki orada BatchNorm tətbiq etmək çətindir.
+
+```python
+loss.backward()
+nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)   # ‖g‖ ≤ 1
+optimizer.step()
+```
+
+`clip_grad_norm_` bütün qradiyentləri vahid vektor kimi qəbul edir. Normasını hesablayır və həddi aşırsa, vektoru **istiqamətini saxlamaqla** kiçildir. Alternativ `clip_grad_value_` hər komponenti ayrıca kəsir, lakin bu, qradiyentin istiqamətini dəyişə bilər.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch11.code.bn" />
+
+8 gizli qatlı şəbəkə, 3 təsadüfi başlanğıcın ortası:
+
+| | İtki: dövr 1 | dövr 15 | Test |
+|---|---|---|---|
+| sigmoid, normallaşdırmasız | 2.320 | 2.319 | 0.101 |
+| **sigmoid, BatchNorm** | 1.763 | 0.298 | **0.858** |
+| sigmoid, LayerNorm | 2.323 | 2.324 | 0.099 |
+| tanh, normallaşdırmasız | 2.304 | 0.164 | 0.888 |
+| tanh, BatchNorm | 0.908 | 0.268 | 0.878 |
+| **tanh, LayerNorm** | 0.869 | 0.004 | **0.973** |
+
+- **BatchNorm** öyrənə bilməyən sigmoid şəbəkəni “xilas etdi”: 0.101 → 0.858.
+- **tanh** ilə hər iki normallaşdırma ilk dövrlərdə təlimi kəskin sürətləndirdi. LayerNorm burada ən yaxşısıdır.
+- Bu konfiqurasiyada **LayerNorm sigmoid şəbəkəni xilas etmədi**. Normallaşdırma qatlarının təsiri aktivasiyadan və arxitekturadan asılıdır, ona görə həmişə təcrübə ilə yoxlayın. Müasir şəbəkələrdə sigmoid gizli qatlarda istifadə olunmur.
+- Daxili statistika: təlim rejimində çıxışın ortası 0, std-si 1-dir. Test rejimində isə eyni paket hərəkətli ortalarla fərqli nəticə verir.
+- `clip_grad_norm_` qradiyentin normasını 200.96-dan 1.00-a endirdi.
+
+</Section>
+
+<Section id="summary">
+
+- **BatchNorm** girişləri paket statistikası ilə normallaşdırır, sonra öyrənilən $\gamma$ və $\beta$ tətbiq edir. Testdə hərəkətli ortalardan istifadə olunur.
+- **LayerNorm** hər nümunəni öz əlamətləri üzrə normallaşdırır. Paketdən asılı deyil, RNN və transformerlərdə standartdır.
+- **Qradiyentin kəsilməsi** (`clip_grad_norm_`) partlayan qradiyentlərə qarşı sadə sığortadır.
+- Normallaşdırmanın təsiri arxitekturadan asılıdır. Nümunədə BatchNorm sigmoid şəbəkəni xilas etdi, LayerNorm isə tanh şəbəkəsini ən sürətli öyrətdi.
+
+</Section>

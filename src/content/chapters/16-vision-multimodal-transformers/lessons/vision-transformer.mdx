@@ -1,0 +1,84 @@
+<Section id="history">
+
+Transformerlər NLP-də inqilab edəndə tədqiqatçılar dərhal soruşdular: görmədə də işləyəcəklərmi? Diqqətin görmədə ilk istifadələri hələ RNN dövrünə aiddir:
+
+- **Vizual diqqətli RNN-lər** (2015). Şəkildən mətn təsviri yaradan model hər sözü yazarkən CNN əlamət xəritəsinin müxtəlif hissələrinə “baxırdı”. “Frizbi” sözünü yazanda diqqət frizbiyə yönəlirdi. Bu, həm keyfiyyəti artırdı, həm də modeli izah etməyə imkan verdi.
+- **DETR** (2020) CNN gövdəsinin üzərinə transformer qoyaraq obyekt aşkarlamasını sadələşdirdi (2-ci dərs).
+
+Lakin əsl dönüş 2020-ci ildə gəldi. Google tədqiqatçılarının məqaləsinin adı belə idi: “Şəkil 16×16 sözə bərabərdir”. Onlar demək olar ki, **dəyişdirilməmiş** transformer kodlayıcısını birbaşa şəkil yamaqlarına tətbiq etdilər.
+
+</Section>
+
+<Section id="vit">
+
+<Term id="vision-transformer" full /> belə işləyir:
+
+1. Şəkil üst-üstə düşməyən $p \times p$ yamaqlara bölünür. 224×224 şəkil və $p = 16$ olduqda $(224/16)^2 = 196$ yamaq alınır.
+2. Hər yamaq düzləşdirilir və xətti qatla $d$ ölçülü vektora çevrilir. Bu, <Term id="patch-embedding" full />dir. Riyazi baxımdan addımı $p$ olan $p \times p$ konvolyusiyadır.
+3. Ardıcıllığın əvvəlinə öyrənilən <Term id="class-token" full /> əlavə olunur (BERT-dəki kimi) və hər mövqeyə öyrənilən mövqe yerləşdirməsi toplanır.
+4. Ardıcıllıq (197 token) standart transformer kodlayıcısından keçir.
+5. `[CLS]` tokeninin son vəziyyəti təsnifat başlığına verilir.
+
+```python
+z = self.patch_embed(x).flatten(2).transpose(1, 2)            # (N, 196, d)
+z = torch.cat([self.cls.expand(len(x), -1, -1), z], 1) + self.pos
+logits = self.head(self.norm(self.encoder(z)[:, 0]))          # [CLS] → sinif
+```
+
+ViT-B/16-da 12 qat, $d = 768$, 12 baş var. Ümumilikdə 86 milyon parametrdir. Birinci qatdan etibarən hər yamaq hər yamağa baxa bilir. CNN-də isə uzaq piksellər yalnız dərin qatlarda “görüşür”.
+
+<Media id="ch16.media.vit-clip" />
+
+</Section>
+
+<Section id="simulation">
+
+Real rəqəm şəkli ViT-in “gözü” ilə: yamaqlar, `[CLS]` və mövqelər.
+
+<Demo id="patch-explorer" />
+
+</Section>
+
+<Section id="inductive-bias">
+
+ViT-in ilk nəticələri təəccüblü idi:
+
+- **ImageNet-də (1.3 M şəkil)** ViT eyni ölçülü ResNet-dən **pis** idi.
+- **300 milyon şəkildə** öncədən öyrədiləndə isə ən yaxşı CNN-ləri üstələdi.
+
+Bunun səbəbi <Term id="inductive-bias" full />dir. CNN-in arxitekturasında şəkillər haqqında güclü fərziyyələr var:
+
+- **lokallıq** — qonşu piksellər əlaqəlidir;
+- **çəkilərin bölüşdürülməsi və yerdəyişməyə dözümlülük** — eyni naxış hər yerdə eyni cür tanınır;
+- **ierarxiya** — kiçik naxışlardan böyük naxışlara.
+
+Bu fərziyyələr az məlumatla öyrənməni xeyli asanlaşdırır. ViT-də isə demək olar ki, heç bir belə fərziyyə yoxdur. Mövqe yerləşdirmələri belə əvvəlcə təsadüfidir. Model şəkillərin quruluşunu **məlumatdan** öyrənməlidir. Bunun üçün çox məlumat lazımdır. Bunun qarşılığında model daha çevikdir. Kifayət qədər məlumat olduqda, CNN-in “qaydalarına” bağlı qalmadan daha yaxşı həllər tapa bilir.
+
+Növbəti dərslərdə ViT-i az məlumatla da öyrətməyin yollarına baxacağıq: augmentasiya və distillyasiya (DeiT), öz-özünə nəzarətli öncədən öyrətmə (DINO, MAE).
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch16.code.data" />
+
+<PythonExample id="ch16.code.vit" />
+
+| Model | Parametr | Bütün təlim (1 347 şəkil) | Cəmi 300 şəkil |
+|---|---|---|---|
+| CNN | 56 394 | **0.969** | **0.827** |
+| Kiçik ViT (2×2 yamaq, 4 qat) | 136 138 | 0.822 | 0.580 |
+
+- `unfold` + xətti qat ilə hesablanmış yamaq yerləşdirməsi `Conv2d(k=2, s=2)` ilə **eynidir**.
+- İki dəfədən çox parametrinə baxmayaraq, ViT bu kiçik məlumatda CNN-dən xeyli zəifdir. Məlumat azaldıqca fərq daha da böyüyür: 300 şəkildə 0.580 vs 0.827. Bu, induktiv meylin təsirinin kiçik miqyaslı, lakin aydın nümayişidir.
+- Real ViT-B/16 86.6 milyon parametrlidir. Belə model yalnız çox böyük məlumatla və ya öncədən öyrədilmiş çəkilərlə istifadə olunur.
+
+</Section>
+
+<Section id="summary">
+
+- **ViT:** şəkil → $p \times p$ yamaqlar → xətti yerləşdirmə (= addımlı konvolyusiya) + `[CLS]` + mövqe yerləşdirmələri → transformer kodlayıcısı.
+- Birinci qatdan qlobal diqqət var, lakin CNN-in **induktiv meylləri** (lokallıq, yerdəyişməyə dözümlülük) yoxdur.
+- Az məlumatda ViT CNN-dən zəifdir (0.822 vs 0.969). Çox məlumatda və ya öncədən öyrətmə ilə isə CNN-i üstələyir.
+
+</Section>

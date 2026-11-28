@@ -1,0 +1,67 @@
+<Section id="denoising">
+
+Darboğaz avtokodlayıcını faydalı əlamətlər öyrənməyə məcbur etməyin yeganə yolu deyil. Gizli qat girişdən **böyük** olsa belə, başqa məhdudiyyətlər qoymaq olar.
+
+<Term id="denoising-autoencoder" full /> (Vinsent və b., 2008):
+
+- girişə küy əlavə olunur (Qauss küyü və ya təsadüfi piksellərin silinməsi);
+- model **təmiz** girişi bərpa etməlidir.
+
+Sadəcə kopyalamaq artıq işləmir, çünki giriş korlanıb. Model məlumatın quruluşunu öyrənməlidir: rəqəmlərin necə göründüyünü. Belə model dayanıqlı əlamətlər öyrənir və real küylü məlumatları təmizləmək üçün istifadə oluna bilər.
+
+Bu sadə ideyanın böyük gələcəyi oldu:
+
+- **BERT-in** maskalı dil modelləşdirməsi (Fəsil 15) və **MAE** (Fəsil 16) faktiki olaraq küy təmizləmədir, yalnız “küy” maskadır.
+- **Diffuziya modelləri** (5-ci dərs) bütün küy səviyyələrində küy təmizləməyi öyrənən şəbəkələrdir.
+
+</Section>
+
+<Section id="sparse">
+
+<Term id="sparse-autoencoder" full /> gizli qatın geniş olmasına icazə verir (məsələn, 128 > 64 neyron). Lakin istənilən anda neyronların yalnız kiçik hissəsi aktiv olmalıdır. Bunun üçün itkiyə cəza əlavə olunur:
+
+- **ℓ₁ cəzası** gizli aktivasiyaların mütləq qiymətlərinin cəmi üzərindədir: $\mathcal{L} = \lVert \mathbf{x} - \hat{\mathbf{x}} \rVert^2 + \lambda \lVert \mathbf{h} \rVert_1$;
+- **KL cəzası** hər neyronun orta aktivliyini kiçik hədəfə (məsələn, 5%) yaxın saxlayır.
+
+Seyrək təsvirdə hər neyron çox vaxt konkret bir əlaməti təmsil edir. Bu, təsvirləri **təfsir oluna bilən** edir. Bu gün seyrək avtokodlayıcılar böyük dil modellərinin daxili aktivasiyalarını anlamaq üçün istifadə olunur. Onlar minlərlə “anlayış neyronu” ayırır, məsələn “şəhər adları” və ya “Python kodu”. Bu sahə *mexanistik təfsir* adlanır.
+
+</Section>
+
+<Section id="conv">
+
+Şəkillər üçün tam bağlı qatlar əvəzinə konvolyusiyalardan istifadə etmək təbiidir (Fəsil 12):
+
+- **kodlayıcı** — konvolyusiyalar və pooling (və ya addımı 2 olan konvolyusiyalar). Fəza ölçüsü kiçilir, kanallar artır;
+- **dekodlayıcı** — transpozisiyalı konvolyusiyalar və ya yuxarı-seçmə + konvolyusiya. Ölçü bərpa olunur.
+
+Konvolyusiyalı avtokodlayıcı xeyli az parametrlidir və yerli quruluşu daha yaxşı saxlayır. Seqmentasiyadakı U-Net-ə (Fəsil 12) bənzəyir, lakin avtokodlayıcıda qısa yollar **olmamalıdır**. Əks halda məlumat darboğazdan yan keçər və model sadəcə kopyalayar.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch18.code.variants" />
+
+**Küy təmizləmə** (σ = 0.3 küylü test şəkilləri, təmiz şəkil ilə MSE):
+
+| | MSE |
+|---|---|
+| Küylü giriş | 0.0529 |
+| Adi avtokodlayıcının çıxışı | 0.0385 |
+| **Küy təmizləyən avtokodlayıcı** | **0.0206** |
+
+Adi avtokodlayıcı da küyü bir qədər azaldır, çünki darboğaz onu “süzür”. Küy təmizləməyə xüsusi öyrədilmiş model isə xətanı **2.6 dəfə** azaldır.
+
+**Seyrəklik:** ℓ₁ cəzası olmadan 128 gizli neyronun 91%-i aktivdir. Cəza ilə yalnız **16%**-i aktiv qalır. Bərpa bir az pisləşir (0.0017 → 0.0075), lakin təsvir xeyli seyrəkdir.
+
+**Konvolyusiyalı avtokodlayıcı:** 1 993 parametrlə MSE 0.0062-dir. Tam bağlı model 12 dəfə çox parametrlə (24 928) 0.0052 verir.
+
+</Section>
+
+<Section id="summary">
+
+- **Küy təmizləyən avtokodlayıcı:** küylü giriş → təmiz hədəf. Dayanıqlı əlamətlər öyrənir. BERT, MAE və diffuziya modellərinin ideya əcdadıdır.
+- **Seyrək avtokodlayıcı:** geniş gizli qat + ℓ₁/KL cəzası. Təfsir oluna bilən əlamətlər verir.
+- **Konvolyusiyalı avtokodlayıcı:** şəkillər üçün az parametrli və səmərəlidir. Qısa yollar olmamalıdır.
+
+</Section>

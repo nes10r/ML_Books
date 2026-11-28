@@ -1,0 +1,77 @@
+<Section id="why">
+
+Etiketli şəkillər bahadır. İnternetdə isə milyardlarla etiketsiz şəkil var. NLP-də BERT və GPT göstərdi ki, böyük etiketsiz korpusda <Term id="self-supervised-learning" full /> güclü, köçürülə bilən təsvirlər verir. Görmədə də eyni məqsəd var: şəkillərin özündən “tapşırıq” yaradıb modeli öyrətmək, sonra az etiketlə istənilən tapşırığa uyğunlaşdırmaq.
+
+Öz-özünə nəzarətli görmə üsullarının iki böyük ailəsi var:
+
+- **Birgə yerləşdirmə / kontrastiv üsullar** (SimCLR, MoCo, BYOL, **DINO**). Eyni şəklin iki fərqli augmentasiyalı versiyası oxşar təsvir almalıdır.
+- **Maskalı modelləşdirmə** (BEiT, **MAE**). Şəklin bir hissəsi gizlədilir və model onu bərpa etməlidir. Bu, BERT-in görmədəki analoqudur.
+
+Təsvirlərin keyfiyyəti adətən **xətti yoxlama** ilə ölçülür. Kodlayıcı dondurulur və onun çıxışında yalnız xətti təsnifatçı öyrədilir. Təsvirlər yaxşıdırsa, sadə xətti model də yaxşı nəticə verir.
+
+</Section>
+
+<Section id="dino">
+
+**<Term id="dino" full />** (Meta, 2021) etiketsiz bilik distillyasiyasıdır:
+
+1. Bir şəkildən bir neçə təsadüfi kəsik və augmentasiya yaradılır. **Qlobal** kəsiklər şəklin böyük hissəsini, **lokal** kəsiklər kiçik hissəsini əhatə edir.
+2. **Tələbə** ViT bütün kəsikləri, **müəllim** ViT isə yalnız qlobal kəsikləri görür.
+3. Tələbənin çıxış paylanması müəllimin paylanmasını təqlid etməlidir (çarpaz entropiya). Lokal kəsiyə baxan tələbə bütün şəklin “mənasını” proqnozlaşdırmağı öyrənir.
+4. Müəllim qradiyentlə öyrədilmir. Onun çəkiləri tələbənin çəkilərinin **hərəkətli ortasıdır**.
+5. “Çöküşün” (hər şəkilə eyni çıxış) qarşısını almaq üçün müəllimin çıxışları mərkəzləşdirilir və kəskinləşdirilir.
+
+Nəticə heyrətamiz idi: DINO ilə öyrədilmiş ViT-in diqqət xəritələri heç bir etiket görmədən obyektləri fondan **ayırır**. Faktiki olaraq model seqmentasiyanı özü “kəşf edir”. **DINOv2** (2023) bu ideyanı 142 milyon seçilmiş şəkillə miqyaslandırdı. Onun təsvirləri bu gün bir çox görmə tapşırığında universal gövdə kimi istifadə olunur.
+
+</Section>
+
+<Section id="mae">
+
+**<Term id="masked-autoencoder" full />** (Kayminq He və b., 2021) BERT ideyasını görməyə sadə və səmərəli şəkildə köçürdü:
+
+1. Şəkil yamaqlara bölünür və yamaqların **75%-i** təsadüfi gizlədilir. Mətndən fərqli olaraq, şəkillərdə məlumat çox təkrarlanandır. Az gizlətsək, tapşırıq çox asan olar: qonşu pikselləri kopyalamaq kifayət edər.
+2. **Kodlayıcı** (ViT) yalnız görünən 25% yamağı emal edir. Maska tokenləri kodlayıcıya verilmir. Bu, təlimi təxminən 3 dəfə sürətləndirir.
+3. Kiçik **dekodlayıcı** görünən yamaqların təsvirlərinə maska tokenlərini əlavə edir və gizlədilmiş yamaqların piksellərini bərpa edir.
+4. İtki yalnız **gizlədilmiş** yamaqlar üzrə MSE-dir.
+
+Təlimdən sonra dekodlayıcı atılır. Kodlayıcı isə təsnifat, aşkarlama və seqmentasiya üçün incə tənzimlənir. MAE ViT-Huge-u yalnız ImageNet şəkilləri ilə, etiketsiz öncədən öyrətmə vasitəsilə yüksək dəqiqliyə çatdırdı.
+
+</Section>
+
+<Section id="others">
+
+Görmədə bir neçə digər mühüm model və üsul:
+
+- **SAM** (*Segment Anything*, 2023) istənilən obyekti nöqtə, qutu və ya mətn sorğusu ilə seqmentləşdirir. 1 milyard maska üzərində öyrədilib.
+- **Diffuziya modelləri** şəkil yaratmaqda inqilab etdi (Fəsil 18).
+- **Video transformerlər** (TimeSformer, ViViT, VideoMAE) zaman oxunu da tokenlərə əlavə edir.
+- **Hibrid arxitekturalar** (CoAtNet, MaxViT, FastViT) konvolyusiyaları və diqqəti birləşdirir: aşağı qatlarda lokallıq, yuxarı qatlarda qlobal kontekst.
+
+</Section>
+
+<Section id="python">
+
+Kiçik MAE: 8×8 rəqəmlərdə 16 yamaq, 75%-i gizlədilir. Öncədən öyrətmə yalnız etiketsiz təlim şəkillərində aparılır. Sonra etiketlərin bir hissəsi ilə xətti yoxlama edilir.
+
+<PythonExample id="ch16.code.mae" />
+
+| Etiketli şəkil | Təsadüfi kodlayıcı | MAE kodlayıcısı |
+|---|---|---|
+| 50 | 0.251 | **0.656** |
+| 300 | 0.338 | **0.802** |
+| 1 347 (hamısı) | 0.387 | **0.858** |
+
+- Model gizlədilmiş 12 yamağı cəmi 4 görünən yamaqdan bərpa etməyi öyrənir. Xəta 0.108-dən 0.054-ə enir. Hər pikseli orta qiymətlə əvəz etsək, xəta 0.141 olar.
+- **Etiketsiz** öncədən öyrətmə təsvirləri kəskin yaxşılaşdırır. Cəmi 50 etiketlə MAE kodlayıcısının xətti yoxlaması 65.6% verir, təsadüfi kodlayıcı isə 25.1%.
+- Bu, kiçik bir nümayişdir. Real MAE və DINO təsvirləri milyonlarla şəkildə öyrədilir və xətti yoxlamada nəzarətli modellərə çox yaxınlaşır.
+
+</Section>
+
+<Section id="summary">
+
+- **Öz-özünə nəzarətli görmə** etiketsiz şəkillərdən tapşırıq yaradır. Keyfiyyət **xətti yoxlama** ilə ölçülür.
+- **DINO:** tələbə müəllimi (çəkilərin hərəkətli ortası) şəklin fərqli kəsiklərində təqlid edir. Diqqət xəritələri obyektləri özü ayırır.
+- **MAE:** yamaqların 75%-i gizlədilir, kodlayıcı yalnız görünənləri emal edir, dekodlayıcı pikselləri bərpa edir.
+- Nümunədə MAE öncədən öyrətməsi 50 etiketlə nəticəni 0.251-dən 0.656-ya qaldırdı.
+
+</Section>

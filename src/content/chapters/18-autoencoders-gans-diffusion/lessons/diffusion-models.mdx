@@ -1,0 +1,98 @@
+<Section id="forward">
+
+<Term id="diffusion-model" full /> bugünkü şəkil, video və səs generasiyasının əsasıdır: Stable Diffusion, DALL·E 3, Imagen, Midjourney, Sora. İdeya fizikadan gəlir. Mürəkkəb şəkli küyə çevirmək asandır. Əgər hər kiçik küy addımını **geri** çevirməyi öyrənsək, küydən başlayıb şəkil yarada bilərik.
+
+**İrəli proses** öyrədilmir. $T$ addımda məlumata tədricən Qauss küyü əlavə olunur:
+
+$$
+q(\mathbf{x}_t \mid \mathbf{x}_{t-1}) = \mathcal{N}\left(\sqrt{1 - \beta_t}\,\mathbf{x}_{t-1},\ \beta_t \mathbf{I}\right)
+$$
+
+Burada $\beta_t$ kiçik küy cədvəlidir, məsələn $10^{-4}$-dən $0.02$-yə qədər. Gözəl xüsusiyyət var: istənilən $t$ üçün $\mathbf{x}_t$ birbaşa, **bir addımda** hesablanır:
+
+$$
+\mathbf{x}_t = \sqrt{\bar{\alpha}_t}\,\mathbf{x}_0 + \sqrt{1 - \bar{\alpha}_t}\,\boldsymbol{\varepsilon}, \qquad \bar{\alpha}_t = \prod_{s=1}^{t}(1 - \beta_s), \quad \boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})
+$$
+
+$t$ böyüdükcə siqnalın əmsalı $\sqrt{\bar{\alpha}_t}$ sıfıra, küyün əmsalı isə 1-ə yaxınlaşır. $t = T$-də $\mathbf{x}_T$ demək olar ki, təmiz Qauss küyüdür.
+
+</Section>
+
+<Section id="training">
+
+**Geri proses** $p_\theta(\mathbf{x}_{t-1} \mid \mathbf{x}_t)$ neyron şəbəkə ilə yaxınlaşdırılır. 2020-ci ildə Conatan Ho və həmkarlarının <Term id="ddpm" full /> məqaləsi göstərdi ki, ən sadə və effektiv yol şəbəkəni **əlavə olunmuş küyü proqnozlaşdırmağa** öyrətməkdir:
+
+1. Təlim nümunəsi $\mathbf{x}_0$, təsadüfi addım $t$ və küy $\boldsymbol{\varepsilon}$ götürülür.
+2. $\mathbf{x}_t$ yuxarıdakı düsturla bir addımda hesablanır.
+3. Şəbəkə $\boldsymbol{\varepsilon}_\theta(\mathbf{x}_t, t)$ küyü proqnozlaşdırır. İtki $\lVert \boldsymbol{\varepsilon} - \boldsymbol{\varepsilon}_\theta(\mathbf{x}_t, t) \rVert^2$-dir.
+
+Beləliklə diffuziya modeli **bütün küy səviyyələrində işləyən küy təmizləyən avtokodlayıcıdır**. Addım $t$ şəbəkəyə sinusoidal yerləşdirmə kimi verilir, transformerlərin mövqe kodları kimi. Şəkillər üçün şəbəkə adətən **U-Net**-dir (Fəsil 12). Son modellərdə isə transformerdir (DiT).
+
+Təlim sabitdir: minimaks oyunu yoxdur, sadəcə reqressiya itkisidir. Ona görə rejim çöküşü də yoxdur. Diffuziya modellərinin GAN-ları əvəz etməsinin əsas səbəbi budur.
+
+</Section>
+
+<Section id="simulation">
+
+Halqa üzərində 6 rejimli 2D paylanma. İrəli prosesdə məlumatın küyə necə çevrildiyini, geri prosesdə isə küydən necə bərpa olunduğunu görün.
+
+<Demo id="diffusion-2d" />
+
+</Section>
+
+<Section id="sampling">
+
+Generasiya təmiz küydən $\mathbf{x}_T \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ başlayır. Hər addımda proqnozlaşdırılan küyün bir hissəsi çıxılır və bir az təzə küy əlavə olunur:
+
+$$
+\mathbf{x}_{t-1} = \frac{1}{\sqrt{\alpha_t}}\left(\mathbf{x}_t - \frac{\beta_t}{\sqrt{1 - \bar{\alpha}_t}}\,\boldsymbol{\varepsilon}_\theta(\mathbf{x}_t, t)\right) + \sqrt{\beta_t}\,\mathbf{z}
+$$
+
+Burada $\alpha_t = 1 - \beta_t$, $\mathbf{z} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$, son addımda isə $\mathbf{z} = \mathbf{0}$.
+
+Əsas çatışmazlıq **sürətdir**: orijinal DDPM-də $T = 1000$ addım var. Hər addım böyük şəbəkənin bir keçididir. Sürətləndirmə üsulları:
+
+- **DDIM** və daha yüksək tərtibli həlledicilər (DPM-Solver) — 20–50 addım kifayətdir;
+- **distillyasiya** — tələbə model bir neçə addımda müəllimin nəticəsini təkrarlayır;
+- **axın uyğunlaşdırması** (flow matching) və **ardıcıllıq modelləri** (consistency models) — daha düz trayektoriyalar, 1–4 addım.
+
+</Section>
+
+<Section id="text-to-image">
+
+Mətndən şəkil yaradan sistemlər bir neçə ideyanı birləşdirir:
+
+- **<Term id="latent-diffusion" full />** (Stable Diffusion, 2022). 512×512×3 pikseldə diffuziya bahadır. Əvvəlcə VAE (3-cü dərs) şəkli kiçik gizli təsvirə sıxır, məsələn 64×64×4. Diffuziya bu gizli fəzada aparılır, sonda VAE dekodlayıcısı pikselləri bərpa edir. Hesablama onlarla dəfə azalır.
+- **Mətnlə idarə.** Mətn kodlayıcısının (CLIP, T5) çıxışları U-Net-ə **çarpaz diqqət** ilə verilir. Hər addımda şəkil mətnə “baxır”.
+- **<Term id="classifier-free-guidance" full />.** Model təlimdə bəzən mətnsiz öyrədilir. Generasiyada şərtli və şərtsiz proqnozlar birləşdirilir: $\hat{\boldsymbol{\varepsilon}} = \boldsymbol{\varepsilon}_\varnothing + w\,(\boldsymbol{\varepsilon}_c - \boldsymbol{\varepsilon}_\varnothing)$, burada $\boldsymbol{\varepsilon}_c$ mətnlə (şərtli), $\boldsymbol{\varepsilon}_\varnothing$ isə mətnsiz (şərtsiz) proqnozdur. $w \gt 1$ şəkli mətnə daha sadiq edir, lakin müxtəlifliyi azaldır.
+
+Eyni çərçivə video (zaman oxu əlavə olunur), səs, 3D obyektlər, hətta molekul və zülal dizaynı üçün istifadə olunur. Hugging Face-in `diffusers` kitabxanası öncədən öyrədilmiş modelləri bir neçə sətirdə işə salır, lakin GPU tövsiyə olunur.
+
+<Callout variant="warning">
+Generativ modellər real görünən saxta məzmun (dipfeyk) yaratmağa da imkan verir. Məsuliyyətli istifadə, şəxsi hüquqlara hörmət və generasiya edilmiş məzmunun işarələnməsi (su nişanları) vacibdir.
+</Callout>
+
+</Section>
+
+<Section id="python">
+
+Kiçik DDPM: iki “ay” üzərində. Model kiçik MLP-dir, 100 addım var, vaxt sinusoidal yerləşdirmə ilə verilir.
+
+<PythonExample id="ch18.code.diffusion" />
+
+- **İrəli proses:** $t = 100$-də siqnalın əmsalı 0.28, küyün əmsalı 0.96-dır. Məlumatın quruluşu demək olar ki, itib.
+- Küy proqnozu itkisi 0.55-dən 0.45-ə enir. Sıfıra enmir və enə də bilməz: böyük $t$-də küyü dəqiq proqnozlaşdırmaq prinsipcə mümkün deyil.
+- **Generasiya:** təmiz küydən başlayan 2 000 nümunənin **95%**-i məlumata yaxın düşür. Müqayisə üçün təmiz küyün özündə bu pay 38%-dir. Nümunələrin 54%-i yuxarı, 46%-i aşağı aydadır: hər iki rejim balanslı şəkildə əhatə olunub, rejim çöküşü yoxdur.
+
+</Section>
+
+<Section id="summary">
+
+- **İrəli proses:** $\mathbf{x}_t = \sqrt{\bar{\alpha}_t}\mathbf{x}_0 + \sqrt{1 - \bar{\alpha}_t}\boldsymbol{\varepsilon}$, öyrədilmir.
+- **Təlim (DDPM):** şəbəkə əlavə olunmuş küyü proqnozlaşdırır. Bu, bütün küy səviyyələrində küy təmizləmədir. Təlim sabitdir.
+- **Generasiya:** küydən başlayıb addım-addım küy çıxarılır. DDIM, distillyasiya və axın uyğunlaşdırması addımları azaldır.
+- **Mətndən şəkil:** gizli diffuziya (VAE), mətnin çarpaz diqqəti və təsnifatçısız istiqamətləndirmə.
+
+Fəsil 18-i tamamladınız. Bilikləri yoxlamaq üçün [yekun testi](/exercises/ch18.quiz.final) həll edin.
+
+</Section>

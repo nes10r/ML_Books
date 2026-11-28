@@ -1,0 +1,94 @@
+<Section id="task">
+
+<Term id="sentiment-analysis" full /> mətnin emosional tonunu müəyyən edir. Məsələn, restoran rəyinin müsbət və ya mənfi olmasını. Bu, ardıcıllıqdan-vektora tapşırığının klassik nümunəsidir.
+
+Real tətbiqlərdə böyük, etiketlənmiş rəy dəstləri istifadə olunur: IMDb film rəyləri, məhsul rəyləri. Biz isə məqsədyönlü şəkildə **sintetik** Azərbaycan dilli rəylər yaradırıq. Bu rəylər söz sırasının vacibliyini aydın göstərir:
+
+- **inkar:** “yemək pis **deyildi**” — müsbət; “xidmət yaxşı **deyildi**” — mənfi;
+- **“amma” ilə ziddiyyət:** “otaq gözəl idi, **amma** işçilər bərbad idi” — mənfi. Ümumi qiyməti ikinci hissə müəyyən edir.
+
+Eyni sözlər fərqli sırada fərqli məna verir. Sözləri sadəcə saymaq kifayət deyil.
+
+</Section>
+
+<Section id="padding">
+
+Rəylərin uzunluğu fərqlidir, mini-paketdə isə tensorlar eyni ölçüdə olmalıdır. Həll yolu:
+
+1. **Doldurma:** qısa ardıcıllıqların sonuna xüsusi `<pad>` tokeni (indeks 0) əlavə olunur.
+2. **Doldurmanı nəzərə almamaq.** Əks halda model doldurma tokenlərini də “oxuyar” və son vəziyyət doldurmadan təsirlənər. Bunun üçün iki yol var:
+   - `pack_padded_sequence`: RNN hər nümunəni öz həqiqi uzunluğuna qədər emal edir və son **həqiqi** addımın vəziyyətini qaytarır;
+   - <Term id="padding-mask" full />: hər mövqe üçün “həqiqi/doldurma” maskası. Ortalama və ya diqqət hesablanarkən doldurma mövqeləri atılır. Transformerlərdə bu üsul istifadə olunur.
+
+```python
+X = pad_sequence(seqs, batch_first=True, padding_value=0)
+packed = pack_padded_sequence(self.embed(X), lengths, batch_first=True, enforce_sorted=False)
+_, h = self.gru(packed)            # h: hər nümunənin son həqiqi addımının vəziyyəti
+```
+
+`nn.Embedding(..., padding_idx=0)` doldurma tokeninin vektorunu sıfırda saxlayır və öyrətmir.
+
+</Section>
+
+<Section id="bidirectional">
+
+Adi RNN mətni yalnız soldan sağa oxuyur. Hər mövqedə yalnız **əvvəlki** sözləri bilir. Bəzən isə sözün mənasını sonrakı söz müəyyən edir: “yaxşı **deyildi**”. <Term id="bidirectional-rnn" full /> iki RNN-dən ibarətdir:
+
+- biri ardıcıllığı soldan sağa oxuyur;
+- digəri sağdan sola oxuyur.
+
+Onların çıxışları hər mövqedə birləşdirilir. Nəticədə hər mövqedə həm keçmiş, həm də gələcək kontekst olur. Sentiment kimi təsnifat tapşırıqları üçün bu, təbiidir, çünki bütün mətn əvvəlcədən məlumdur. Lakin mətn **yaradan** modeldə, yəni dil modelində və ya dekodlayıcıda, istifadə olunmur, çünki orada gələcək hələ yoxdur.
+
+```python
+self.gru = nn.GRU(32, 64, batch_first=True, bidirectional=True)
+# h: (2, N, 64) — irəli və geri istiqamətin son vəziyyətləri → birləşdirilib (N, 128)
+```
+
+</Section>
+
+<Section id="pretrained">
+
+Real tətbiqlərdə model nadir hallarda sıfırdan öyrədilir. İki səviyyədə köçürmə öyrənməsi var (Fəsil 11):
+
+1. **Öncədən öyrədilmiş yerləşdirmələr** (Word2Vec, GloVe, FastText). `nn.Embedding`-in çəkiləri onlarla başladılır. FastText alt-söz məlumatından istifadə etdiyi üçün iltisaqi dillər üçün xüsusilə uyğundur. Azərbaycan dili üçün də hazır vektorlar var.
+2. **Öncədən öyrədilmiş dil modelləri.** Bütün model böyük korpusda öyrədilib. Biz sadəcə başlıq əlavə edib incə tənzimləyirik. Bu gün bunun üçün transformerlər istifadə olunur (BERT, Fəsil 15).
+
+Hugging Face kitabxanası bunu bir neçə sətrə endirir:
+
+```python
+# pip install transformers  (model internetdən yüklənir)
+from transformers import pipeline
+
+clf = pipeline("sentiment-analysis", model="<çoxdilli sentiment modeli>")
+clf("Xidmət çox yaxşı idi!")      # [{'label': 'positive', 'score': 0.98}]
+```
+
+Özünüz incə tənzimləmək üçün `AutoModelForSequenceClassification` və `Trainer` API-si var. Onlar təlim dövrünü, qiymətləndirməni və yoxlama nöqtələrini idarə edir. Fəsil 15-də buna qayıdacağıq.
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch14.code.sentiment" />
+
+| Model | Test dəqiqliyi |
+|---|---|
+| Söz çantası + logistik reqressiya | **0.533** |
+| Söz cütləri (bigram) + logistik reqressiya | 0.731 |
+| Birtərəfli GRU | 1.000 |
+| İkitərəfli GRU | 1.000 |
+
+- **Söz çantası** demək olar ki, təsadüfi təxmin səviyyəsindədir. O, sözlərin sırasını görmür. “pis deyildi” və “yaxşı deyildi” onun üçün sadəcə iki sözün dəstidir: “pis” + “deyildi” və “yaxşı” + “deyildi”. “amma”-dan əvvəl və sonra gələn sözləri də ayırd edə bilmir.
+- **Bigramlar** yerli sıranı (“pis deyildi”) tutur və nəticəni 0.731-ə qaldırır. Lakin “amma” ilə uzaq əlaqələri tuta bilmir.
+- **GRU** ardıcıllığı sıra ilə oxuyur və tapşırığı mükəmməl həll edir. Bu sintetik məlumat üçün birtərəfli model də kifayətdir. Real, mürəkkəb mətnlərdə isə ikitərəfli model çox vaxt bir neçə faiz qazandırır.
+
+</Section>
+
+<Section id="summary">
+
+- **Sentiment analizi** ardıcıllıqdan-vektora tapşırığıdır. Söz sırası vacibdir: inkar, ziddiyyət.
+- **Doldurma** paketi bərabərləşdirir. `pack_padded_sequence` və ya **maska** doldurmanın təsirini aradan qaldırır.
+- **İkitərəfli RNN** hər mövqedə hər iki istiqamətdəki konteksti görür. Təsnifat üçün yaxşıdır, generasiya üçün yox.
+- Praktikada **öncədən öyrədilmiş** yerləşdirmələr və dil modelləri istifadə olunur (Hugging Face `pipeline`).
+
+</Section>

@@ -1,0 +1,125 @@
+<Section id="overview">
+
+2017-ci ildə Google tədqiqatçılarının “Attention Is All You Need” (“Sizə yalnız diqqət lazımdır”) adlı məqaləsi süni intellektin tarixini dəyişdi. Onlar rekurrensiyadan və konvolyusiyalardan tamamilə imtina etdilər. Təklif etdikləri <Term id="transformer-architecture" full /> yalnız diqqət mexanizmindən, tam bağlı qatlardan, qalıq bağlantılarından və normallaşdırmadan ibarət idi.
+
+Üstünlükləri:
+
+- **Paralellik.** RNN ardıcıllığı addım-addım emal edir. Transformer isə bütün tokenləri **eyni anda** emal edir. GPU-da təlim kəskin sürətlənir və bu, nəhəng məlumat dəstlərində öyrətməyi mümkün edir.
+- **Uzun məsafəli əlaqələr.** RNN-də iki uzaq söz arasındakı məlumat onlarla addımdan keçir və zəifləyir. Transformerdə hər token hər tokenə **birbaşa**, bir addımda diqqət yetirir.
+- **Miqyaslanma.** Model və məlumat böyüdükcə keyfiyyət ardıcıl yaxşılaşır. Bu gün BERT, GPT, Claude, Gemini, Llama, vision transformerlər və hətta AlphaFold transformerə əsaslanır.
+
+<Media id="ch15.media.transformer" />
+
+Orijinal transformer kodlayıcı–dekodlayıcı modeli idi və tərcümə üçün yaradılmışdı:
+
+- **Kodlayıcı** N eyni blokdan ibarətdir. Hər blokda özünə diqqət və tam bağlı qat var.
+- **Dekodlayıcıda** bunlara əlavə olaraq kodlayıcıya **çarpaz diqqət** var. Onun özünə diqqəti **maskalıdır**.
+
+Orijinal məqalədə $N = 6$, $d_\text{model} = 512$ idi, 8 baş istifadə olunurdu.
+
+</Section>
+
+<Section id="attention">
+
+Fəsil 14-də dekodlayıcı **başqa** ardıcıllığa, yəni kodlayıcının çıxışlarına diqqət yetirirdi. <Term id="self-attention" full />da isə ardıcıllığın hər tokeni **eyni ardıcıllığın** bütün tokenlərinə baxır. “Metro dolu idi” cümləsində “dolu” sözü “metro”-ya baxaraq öz təsvirini zənginləşdirir: indi o, “metronun dolu olması” mənasını daşıyır.
+
+Hər token üç vektor yaradır. Bunlar öyrənilən matrislərlə proyeksiyalardır:
+
+- **sorğu** $\mathbf{q} = \mathbf{x}\mathbf{W}_Q$: “mən nə axtarıram?”;
+- **açar** $\mathbf{k} = \mathbf{x}\mathbf{W}_K$: “məndə nə var?”;
+- **qiymət** $\mathbf{v} = \mathbf{x}\mathbf{W}_V$: “məni seçsələr, nə ötürəcəyəm?”.
+
+Bütün tokenlər üçün matris şəklində <Term id="scaled-dot-product-attention" full /> belə yazılır:
+
+$$
+\text{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \text{softmax}\left(\frac{\mathbf{Q}\mathbf{K}^\intercal}{\sqrt{d_k}}\right)\mathbf{V}
+$$
+
+- $\mathbf{Q}\mathbf{K}^\intercal$ — hər sorğu ilə hər açarın oxşarlığı, yəni $T \times T$ matris.
+- $\sqrt{d_k}$-yə bölmək vacibdir. Böyük ölçülərdə skalyar hasillər böyük olur, softmax doyur və qradiyentlər itir.
+- Softmax hər sətri çəkilərə çevirir. Nəticə qiymətlərin çəkili ortasıdır.
+
+**Maskalar:**
+
+- **doldurma maskası** — doldurma tokenlərinə diqqət olmasın;
+- **<Term id="causal-mask" full />** — dekodlayıcıda hər token yalnız özünə və **əvvəlki** tokenlərə baxa bilər. Maskalanmış balların yerinə $-\infty$ yazılır, softmax-dan sonra onlar 0 olur. Təlimdə bütün mövqelər paralel hesablanır, lakin heç biri gələcəyi “görmür”.
+
+</Section>
+
+<Section id="simulation">
+
+Əl ilə qurulmuş kiçik misal: sifətlər öz mövzusundakı isimə baxır. Sorğu sözünü seçin və səbəbli maskanı yandırıb-söndürün.
+
+<Demo id="self-attention" />
+
+</Section>
+
+<Section id="multi-head">
+
+Bir diqqət mexanizmi hər token üçün bir çəki paylanması verir. Lakin sözlər arasında **müxtəlif növ** əlaqələr var: sintaktik (feil–mübtəda), semantik (sinonim), məsafə (qonşu söz), istinad (“o” → hansı isim?). <Term id="multi-head-attention" full /> $h$ diqqət “başını” paralel işlədir. Hər baş öz $\mathbf{W}_Q^{(i)}, \mathbf{W}_K^{(i)}, \mathbf{W}_V^{(i)}$ proyeksiyalarına malikdir və ölçüsü $d_k = d_\text{model}/h$-dır:
+
+$$
+\text{MultiHead}(\mathbf{X}) = \text{Concat}(\text{head}_1, \dots, \text{head}_h)\,\mathbf{W}_O
+$$
+
+Hesablama həcmi təxminən bir böyük baş qədərdir, ifadə gücü isə xeyli artır. Təlimdən sonra başlara baxanda tez-tez maraqlı ixtisaslaşma görünür: biri növbəti sözə, biri durğu işarələrinə, biri sintaktik əlaqəyə baxır.
+
+</Section>
+
+<Section id="positional">
+
+Diqqətin gözlənilməz xüsusiyyəti var: o, **sıranı bilmir**. Tokenləri qarışdırsanız, hər tokenin çıxışı eyni qalar, sadəcə yeri dəyişər. “It insanı dişlədi” ilə “İnsan iti dişlədi” fərqlənmir. Ona görə token yerləşdirmələrinə <Term id="positional-encoding" full /> əlavə olunur. Orijinal məqalədə sinusoidal kodlar istifadə edilib:
+
+$$
+\text{PE}_{(p, 2i)} = \sin\left(\frac{p}{10000^{2i/d}}\right), \qquad \text{PE}_{(p, 2i+1)} = \cos\left(\frac{p}{10000^{2i/d}}\right)
+$$
+
+Hər ölçü cütü fərqli tezlikli dalğadır, saatın əqrəbləri kimi. Bu kodların bir neçə gözəl xüsusiyyəti var:
+
+- hər mövqenin kodu unikaldır;
+- iki mövqenin oxşarlığı yalnız aralarındakı **məsafədən** asılıdır;
+- model təlimdə görmədiyi uzunluqlara da tətbiq oluna bilər.
+
+<Demo id="positional-encoding" />
+
+Alternativlər:
+
+- **öyrənilən** mövqe yerləşdirmələri (BERT, GPT-2) — hər mövqe üçün `nn.Embedding`;
+- **RoPE** (fırlanan mövqe kodları, Llama və müasir modellərin çoxu) — sorğu və açar vektorlarını mövqeyə görə fırladır, nəticədə diqqət birbaşa nisbi məsafəni “görür”.
+
+</Section>
+
+<Section id="architecture">
+
+Diqqətdən başqa hər blokda üç komponent var:
+
+- **Mövqe üzrə tam bağlı şəbəkə (FFN).** Hər tokenə ayrıca tətbiq olunan iki qatlı MLP: $d \to 4d \to d$, ReLU və ya GELU ilə. Diqqət tokenlər arasında məlumat **mübadiləsi** edir, FFN isə hər tokenin məlumatını **emal edir**. Modelin parametrlərinin təxminən üçdə ikisi buradadır.
+- **Qalıq bağlantıları** (Fəsil 12): hər alt-qatın çıxışı onun girişinə əlavə olunur, $\mathbf{x} + \text{AltQat}(\mathbf{x})$. Onlarla qatlı modelin təlimi mümkün olur.
+- **LayerNorm** (Fəsil 11). Orijinal məqalədə alt-qatdan sonra tətbiq olunurdu (*post-LN*). Müasir modellərin çoxu alt-qatdan **əvvəl** tətbiq edir (*pre-LN*): $\mathbf{x} + \text{AltQat}(\text{LN}(\mathbf{x}))$. Bu, təlimi sabitləşdirir.
+
+Kodlayıcı bloku = özünə diqqət + FFN. Dekodlayıcı bloku = maskalı özünə diqqət + çarpaz diqqət (Q dekodlayıcıdan, K və V kodlayıcının çıxışından) + FFN. Sonda xətti qat və softmax növbəti tokenin ehtimallarını verir.
+
+Diqqətin bir çatışmazlığı var: hesablama və yaddaş ardıcıllığın uzunluğu ilə **kvadratik** artır, çünki $T \times T$ matris yaranır. Uzun kontekstlər üçün xüsusi üsullar (FlashAttention, seyrək diqqət) lazımdır (Fəsil 17).
+
+</Section>
+
+<Section id="python">
+
+<PythonExample id="ch15.code.attention" />
+
+- Öz implementasiyamız PyTorch-un `F.scaled_dot_product_attention` funksiyası ilə tam eynidir.
+- Səbəbli maskada birinci token yalnız özünə baxır (çəki 1.00). Hər sətrin diaqonaldan yuxarı hissəsi sıfırdır.
+- Çəkiləri köçürüldükdə çoxbaşlı diqqətimiz `nn.MultiheadAttention` ilə eyni nəticə verir. Parametr sayı: 4 proyeksiya × (16·16 + 16) = 1 088.
+- Sinusoidal kodlarda oxşarlıq məsafə artdıqca azalır: 1.0 → 0.966 → 0.884 → … Oxşarlıq yalnız məsafədən asılıdır: (10, 15) və (60, 65) cütləri eyni oxşarlığı (0.734) verir.
+- Orijinal transformerin bir kodlayıcı qatında **3.15 milyon** parametr var. Onların 2.1 milyonu FFN-dədir.
+
+</Section>
+
+<Section id="summary">
+
+- **Transformer:** rekurrensiya yoxdur, yalnız diqqət, FFN, qalıq bağlantıları və LayerNorm var. Bütün tokenlər paralel emal olunur.
+- **Miqyaslanmış skalyar hasil diqqəti:** $\text{softmax}(\mathbf{Q}\mathbf{K}^\intercal/\sqrt{d_k})\mathbf{V}$. **Səbəbli maska** gələcəyi gizlədir.
+- **Çoxbaşlı diqqət** müxtəlif əlaqə növlərini paralel tutur.
+- **Mövqe kodlaşdırması** sıra məlumatını verir: sinusoidal, öyrənilən və ya RoPE.
+
+</Section>
