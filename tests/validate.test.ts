@@ -31,6 +31,20 @@ describe("validateContentGraph", () => {
     expect(validateContentGraph(g).some((i) => i.includes("'planned'"))).toBe(true);
   });
 
+  it("flags parts pointing at unknown books and duplicate chapter numbers within a book", () => {
+    const g = clone();
+    g.course.parts[0]!.bookId = "no-such-book";
+    expect(validateContentGraph(g).some((i) => i.includes("no-such-book"))).toBe(true);
+
+    const g2 = clone();
+    g2.chapters.find((c) => c.id === "sq02")!.number = 1;
+    expect(validateContentGraph(g2).some((i) => i.includes("kitab daxilində"))).toBe(true);
+  });
+
+  it("allows the same chapter number in different books", () => {
+    expect(validateContentGraph(clone())).toEqual([]);
+  });
+
   it("flags lesson ids without their chapter prefix", () => {
     const g = clone();
     g.chapters[0]!.lessons[0]!.id = "wrong.prefix";

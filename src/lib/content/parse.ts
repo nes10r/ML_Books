@@ -79,6 +79,10 @@ export function parseContent(raw: RawContent): { graph: ContentGraph; issues: st
     glossary: parseAll(glossaryTermSchema, raw.glossary, (v, i) => `term ${idOf(v, i)}`, issues),
     resources: parseAll(resourceSchema, raw.resources, (v, i) => `resource ${idOf(v, i)}`, issues),
   };
-  graph.chapters.sort((a, b) => a.number - b.number);
+  // Course order: book order, then chapter number within the book.
+  const bookOrder = new Map((graph.course.books ?? []).map((b, i) => [b.id, i]));
+  const partBook = new Map((graph.course.parts ?? []).map((p) => [p.id, p.bookId]));
+  const rank = (partId: string) => bookOrder.get(partBook.get(partId) ?? "") ?? Number.MAX_SAFE_INTEGER;
+  graph.chapters.sort((a, b) => rank(a.partId) - rank(b.partId) || a.number - b.number);
   return { graph, issues };
 }

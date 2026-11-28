@@ -9,6 +9,9 @@ import { LessonStatusIcon } from "@/components/course/completion-indicator";
 import { CourseShell } from "@/components/lesson/course-shell";
 import { Button } from "@/components/ui/button";
 import {
+  bookHref,
+  chapterLabel,
+  getBookOfChapter,
   getChapterBySlug,
   getChapters,
   getDemo,
@@ -30,7 +33,7 @@ export function generateStaticParams(): Params[] {
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const chapter = getChapterBySlug((await params).chapterSlug);
-  return chapter ? { title: `${t.lesson.chapter} ${chapter.number}: ${chapter.title}`, description: chapter.description } : {};
+  return chapter ? { title: `${chapterLabel(chapter)}: ${chapter.title}`, description: chapter.description } : {};
 }
 
 export default async function ChapterPage({ params }: { params: Promise<Params> }) {
@@ -40,12 +43,13 @@ export default async function ChapterPage({ params }: { params: Promise<Params> 
   const lessons = getVisibleLessons(chapter).filter((l) => isAvailable(l.status));
   const demos = chapter.interactiveDemoReferences.map(getDemo).filter((d) => d !== undefined);
   const quizzes = chapter.quizIds.map(getQuiz).filter((q) => q !== undefined);
+  const book = getBookOfChapter(chapter);
 
   return (
-    <CourseShell>
+    <CourseShell bookId={book.id}>
       <div className="mx-auto max-w-3xl space-y-10">
         <header className="space-y-4">
-          <Breadcrumbs items={[{ label: t.nav.curriculum, href: "/curriculum" }, { label: `${t.lesson.chapter} ${chapter.number}` }]} />
+          <Breadcrumbs items={[{ label: book.title, href: bookHref(book) }, { label: `${t.lesson.chapter} ${chapter.number}` }]} />
           <p className="font-mono text-sm font-semibold text-primary">{t.lesson.chapter} {pad2(chapter.number)}</p>
           <h1 className="font-serif text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{chapter.title}</h1>
           <p className="text-lg text-muted-foreground text-pretty">{chapter.description}</p>
@@ -56,7 +60,7 @@ export default async function ChapterPage({ params }: { params: Promise<Params> 
           </div>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <BookMarked className="size-3.5" aria-hidden />
-            {t.chapter.bookRef}: Chapter {chapter.bookReference.chapter} — <i>{chapter.bookReference.originalTitle}</i>
+            {t.chapter.bookRef}: <i>{book.source.title}</i>, Chapter {chapter.bookReference.chapter} — <i>{chapter.bookReference.originalTitle}</i>
           </p>
         </header>
 

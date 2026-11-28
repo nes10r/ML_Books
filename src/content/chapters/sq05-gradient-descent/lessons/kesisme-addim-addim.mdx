@@ -1,0 +1,127 @@
+<Section id="why">
+
+4-cü fəsildə ən kiçik kvadratlar xəttini qapalı düsturla tapdıq: törəməni sıfıra bərabər edib tənliyi həll etdik. Bu, düz xətt üçün işləyir. Amma maşın öyrənməsindəki bir çox modelin — logistik reqressiya, neyron şəbəkələr — belə sadə düsturu **yoxdur**. Törəmə sıfıra bərabər edilir, amma alınan tənliyi həll etmək mümkün olmur.
+
+<Term id="gradient-descent" full /> bu problemi başqa yolla həll edir: optimal nöqtəni bir dəfəyə tapmaq əvəzinə, təsadüfi təxmindən başlayır və onu **addım-addım** yaxşılaşdırır. Bu, ML-də ən geniş istifadə olunan optimallaşdırma alqoritmidir.
+
+İdeyanı tam aydın görmək üçün ən sadə halla başlayaq: cəmi üç nöqtə və **bir** parametr.
+
+</Section>
+
+<Section id="setup">
+
+Məlumat: $(1, 4)$, $(2, 5)$, $(3, 9)$. Xəttin meylini hələlik məlum hesab edirik: $m = 2.5$ (bu, ən kiçik kvadratlar meylidir). Yalnız kəsişmə $b$-ni tapmalıyıq. Cavabı əvvəlcədən bilirik — $b = 1$. Bu, alqoritmin düzgün işlədiyini yoxlamağa imkan verəcək.
+
+Kəsişmə $b$ olduqda SSR:
+
+$$
+\text{SSR}(b) = \left(4 - (b + 2.5 \cdot 1)\right)^2 + \left(5 - (b + 2.5 \cdot 2)\right)^2 + \left(9 - (b + 2.5 \cdot 3)\right)^2
+$$
+
+Bu, $b$-nin funksiyasıdır və qrafiki çökək əyridir (parabola). Bizə onun ən aşağı nöqtəsi lazımdır.
+
+**Başlanğıc təxmin.** Gəlin $b = 0$ ilə başlayaq. Proqnozlar: $2.5$, $5$, $7.5$. Qalıqlar: $1.5$, $0$, $1.5$.
+
+$$
+\text{SSR}(0) = 1.5^2 + 0^2 + 1.5^2 = 4.5
+$$
+
+İndi suala keçək: $b$-ni artırmalıyıq, yoxsa azaltmalıyıq? Və nə qədər?
+
+</Section>
+
+<Section id="derivative">
+
+İstiqaməti SSR əyrisinin həmin nöqtədəki meyli — <Term id="derivative" full /> deyir. Bu törəmənin necə alındığını növbəti dərsdə zəncir qaydası ilə addım-addım göstərəcəyik. Hələlik nəticəsini götürək:
+
+$$
+\frac{d\,\text{SSR}}{d\,b} = -2\sum_{i}\left(y_i - (b + m\,x_i)\right) = -2 \times (\text{sum of residuals})
+$$
+
+$b = 0$-da qalıqların cəmi $1.5 + 0 + 1.5 = 3$, deməli, törəmə $-2 \times 3 = -6$.
+
+Törəmə **mənfidir**: əyri bu nöqtədə aşağıya doğru gedir. $b$-ni artırsaq, SSR azalacaq. Törəmənin **böyüklüyü** isə minimuma nə qədər uzaq olduğumuz haqqında ipucu verir: minimumdan uzaqda əyri dikdir (törəmə böyükdür), minimuma yaxınlaşdıqca düzlənir (törəmə kiçilir).
+
+</Section>
+
+<Section id="step">
+
+Qradiyent enmənin əsas qaydası:
+
+$$
+\text{step size} = \text{derivative} \times \text{learning rate}
+$$
+
+$$
+b_{\text{new}} = b_{\text{old}} - \text{step size}
+$$
+
+<Term id="learning-rate" full /> kiçik müsbət ədəddir (məsələn, 0.1) və addımın nə qədər böyük olacağını idarə edir. Mənfi işarə törəmənin əksi istiqamətində getməyimizi təmin edir: törəmə mənfidirsə, $b$ artır; müsbətdirsə, azalır.
+
+İndi addımları əl ilə atmağa başlayaq, öyrənmə sürəti 0.1:
+
+**Addım 1.** Törəmə $-6$. <Term id="step-size" full /> $= -6 \times 0.1 = -0.6$. Yeni $b = 0 - (-0.6) = 0.6$.
+
+**Addım 2.** $b = 0.6$-da qalıqlar $0.9$, $-0.6$, $0.9$; cəmi $1.2$. Törəmə $-2.4$, addım $-0.24$. Yeni $b = 0.84$.
+
+**Addım 3.** Qalıqların cəmi $0.48$, törəmə $-0.96$, addım $-0.096$. Yeni $b = 0.936$.
+
+Cədvəl şəklində:
+
+| Addım | $b$ | SSR | Törəmə | Addım ölçüsü |
+|---|---|---|---|---|
+| 0 | 0.0000 | 4.5000 | −6.0000 | −0.6000 |
+| 1 | 0.6000 | 1.9800 | −2.4000 | −0.2400 |
+| 2 | 0.8400 | 1.5768 | −0.9600 | −0.0960 |
+| 3 | 0.9360 | 1.5123 | −0.3840 | −0.0384 |
+| 4 | 0.9744 | 1.5020 | −0.1536 | −0.0154 |
+| 5 | 0.9898 | 1.5003 | −0.0614 | −0.0061 |
+
+Diqqət edin: **öyrənmə sürəti sabitdir, amma addımlar özbaşına kiçilir.** Çünki minimuma yaxınlaşdıqca törəmə kiçilir. Bu, qradiyent enmənin ən gözəl xüsusiyyətidir: uzaqda böyük, yaxında kiçik addımlar.
+
+**Nə vaxt dayanmalı?** Adətən iki şərtdən biri ilə:
+
+- addım ölçüsü çox kiçikdir (məsələn, 0.001-dən az);
+- maksimum addım sayına çatılıb (məsələn, 1000).
+
+Bizim nümunədə 7-ci addımda addım ölçüsü 0.001-dən kiçik olur və $b \approx 0.998$-də dayanırıq. Dəqiq cavab 1-dir.
+
+</Section>
+
+<Section id="simulation">
+
+Solda məlumat və cari xətt, sağda SSR əyrisi və cari nöqtədəki toxunan xətt (törəmə) göstərilir. “Bir addım” düyməsi ilə alqoritmi addım-addım izləyin.
+
+<Demo id="sq-gd-intercept" />
+
+Öyrənmə sürətini dəyişin:
+
+- **0.01:** addımlar çox kiçikdir, minimuma çatmaq üçün çox addım lazımdır.
+- **0.1–0.2:** sürətli və sabit.
+- **0.3:** nöqtə minimumun o biri tərəfinə keçir, amma yenə də yaxınlaşır (zıqzaq).
+- **1/3-dən böyük (0.34 və yuxarı):** hər addım minimumu daha çox aşır, SSR artır — alqoritm **dağılır**.
+
+Bu nümunədə həddi dəqiq hesablamaq olar. Qalıqların cəmi $3 - 3b$-dir, ona görə törəmə $6b - 6$ olur. Yeniləmə $b_{\text{new}} = b - \alpha(6b - 6)$ şəklindədir, yəni minimumdan məsafə hər addımda $(1 - 6\alpha)$ dəfə dəyişir. $\alpha \gt 1/3$ olduqda $\lvert 1 - 6\alpha \rvert \gt 1$ — məsafə böyüyür.
+
+</Section>
+
+<Section id="python">
+
+Eyni addımlar Python-da, sonra müxtəlif öyrənmə sürətləri ilə 30 addım:
+
+<PythonExample id="sq05.code.intercept" />
+
+- Cədvəl əl hesablamamızla dəqiq üst-üstə düşür.
+- 0.34 və 0.40 sürətlərində kəsişmə minimumdan uzaqlaşır. 0.40-da 30 addımdan sonra o, artıq $-24200$-dür.
+
+</Section>
+
+<Section id="summary">
+
+- **Qradiyent enmə** minimumu addım-addım axtarır: başlanğıc təxmin → törəmə → addım → təkrar.
+- **Addım ölçüsü = törəmə × öyrənmə sürəti**, yeni qiymət = köhnə − addım ölçüsü.
+- Minimuma yaxınlaşdıqca törəmə, ona görə də addımlar özbaşına kiçilir.
+- Dayanma: addım çox kiçikdir və ya addım limitinə çatılıb.
+- Öyrənmə sürəti çox kiçik olarsa — yavaş, çox böyük olarsa — dağılma.
+
+</Section>

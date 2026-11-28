@@ -1,0 +1,74 @@
+<Section id="variables">
+
+İndiyə qədər iki dəyişənlə işlədik: dərs saatı və bal. Onların rolları fərqlidir:
+
+- Bal **dərs saatından asılıdır** (çox oxuyan adətən yüksək bal alır), əksinə yox — bal yüksək olduğu üçün tələbə keçmişə qayıdıb daha çox oxumur. Ona görə bal <Term id="dependent-variable" full />dir.
+- Dərs saatı isə <Term id="independent-variable" full />dir: biz onu proqnoz üçün **istifadə edirik**.
+
+Maşın öyrənməsində bu anlayışların başqa adları da var və onlar tez-tez bir-birinin yerinə işlədilir:
+
+| Statistikada | Maşın öyrənməsində | Nümunə |
+|---|---|---|
+| Asılı olmayan dəyişən | <Term id="feature">Xüsusiyyət</Term> (feature), giriş | dərs saatı, yuxu saatı |
+| Asılı dəyişən | <Term id="label">Hədəf, etiket</Term> (target, label), çıxış | imtahan balı |
+
+Proqnoz üçün adətən bir neçə xüsusiyyətdən istifadə edilir: dərs saatı, yuxu saatı, buraxılmış dərs sayı… Hədəf isə adətən birdir.
+
+<Callout variant="info" title="“Asılı olmayan” sözü haqqında">
+Ad aldadıcı ola bilər: asılı olmayan dəyişənlər bir-biri ilə əlaqəli ola bilər (çox oxuyan az yatır). Ad yalnız onu bildirir ki, modeldə onlar **giriş** rolunu oynayır.
+</Callout>
+
+</Section>
+
+<Section id="data-types">
+
+Dəyişənlər həm də hansı qiymətləri ala bildiyinə görə fərqlənir. Bu fərq vacibdir, çünki hansı modeli və qrafiki seçəcəyimizi müəyyən edir.
+
+**<Term id="discrete-data" full />** — sayılan məlumat. Yalnız ayrı-ayrı qiymətlər ala bilər, adətən tam ədədlər:
+
+- buraxılmış dərs sayı (0, 1, 2, … — “2.5 dərs” olmaz);
+- ailədəki uşaq sayı;
+- bir saatda gələn zənglərin sayı.
+
+**<Term id="continuous-data" full />** — ölçülən məlumat. İki qiymət arasında istənilən qiyməti ala bilər:
+
+- dərs saatı (2 saat, 2.5 saat, 2.37 saat…);
+- boy, çəki, temperatur;
+- pomidor məhsulu kiloqramla.
+
+Kəsilməz məlumatı nə qədər dəqiq ölçmək olar? Prinsipcə sonsuz dəqiqliklə: 152 q, 152.3 q, 152.31 q… Praktikada isə ölçmə alətinin dəqiqliyi ilə məhdudlaşır. Ona görə “alma tam 152 qram çəkir” cümləsi əslində “152 qrama yuvarlaqlaşdırılıb” deməkdir. Bu detal 3-cü fəsildə ehtimallar haqqında danışarkən önəmli olacaq.
+
+**<Term id="categorical-data" full />** — ədəd deyil, qrup və ya etiket:
+
+- fakültə (Fizika, Tarix, İqtisad);
+- rəng, ölkə, maşının markası.
+
+Kateqoriyalarla hesab əməliyyatı mənasızdır: “Fizika + Tarix” və ya “Fakültələrin ortası” yoxdur. Modelə vermək üçün onları əvvəlcə ədədlərə çevirmək lazımdır (məsələn, hər kateqoriya üçün 0/1 sütunu). Bunu sonrakı fəsillərdə görəcəyik.
+
+</Section>
+
+<Section id="simulation">
+
+Aşağıdakı cədvəl bir universitetin tələbə məlumatıdır. Hər sütun üçün məlumat növünü və rolunu seçin, sonra yoxlayın. Səhv cavabların yanında izah görünəcək.
+
+<Demo id="sq-variable-types" />
+
+</Section>
+
+<Section id="why-it-matters">
+
+Bu təsnifat sadəcə nəzəri deyil. O, praktiki qərarları müəyyən edir:
+
+- **Məsələnin növü:** hədəf kəsilməzdirsə — reqressiya; kateqorialdırsa — təsnifat. Hədəf diskret sayıdırsa (məsələn, zəng sayı), xüsusi modellər (Puasson reqressiyası) daha uyğun ola bilər.
+- **Qrafik:** kəsilməz dəyişən üçün histoqram və ya səpələnmə qrafiki; kateqorial dəyişən üçün sütun qrafiki.
+- **Ön emal:** kateqoriyaları ədədlərə çevirmək lazımdır. Nömrələmə (Fizika = 1, Tarix = 2, İqtisad = 3) təhlükəlidir: model elə zənn edə bilər ki, İqtisad Fizikadan “üç dəfə böyükdür”.
+
+</Section>
+
+<Section id="summary">
+
+- **Asılı dəyişən** (hədəf) — proqnozlaşdırdığımız; **asılı olmayan dəyişənlər** (xüsusiyyətlər) — proqnoz üçün istifadə etdiyimiz.
+- **Diskret** məlumat sayılır, **kəsilməz** məlumat ölçülür, **kateqorial** məlumat qrupları bildirir.
+- Məlumat növü məsələnin növünü (reqressiya / təsnifat), qrafiki və ön emalı müəyyən edir.
+
+</Section>

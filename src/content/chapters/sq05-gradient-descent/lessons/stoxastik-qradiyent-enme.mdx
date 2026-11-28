@@ -1,0 +1,82 @@
+<Section id="cost">
+
+İndiyə qədər hər addımda törəmələri **bütün** nöqtələr üzrə hesabladıq: SSR-in törəməsi hər nöqtənin qalığını toplayır. 3 nöqtə üçün bu, problem deyil. Amma real məsələlərdə milyonlarla nöqtə ola bilər — məsələn, bir onlayn mağazanın bütün alışları. Onda hər addım üçün milyon qalıq hesablamaq lazımdır, alqoritmə isə minlərlə addım lazımdır. Bu, çox yavaşdır.
+
+Bu klassik varianta <Term id="batch-gradient-descent" full /> deyilir: hər addımda bütün məlumat paketi istifadə olunur.
+
+</Section>
+
+<Section id="sgd">
+
+<Term id="stochastic-gradient-descent" full /> (SGD) radikal sadələşdirmə edir: hər addımda **təsadüfi seçilmiş bir nöqtə** götürür və törəməni yalnız onun qalığına görə hesablayır.
+
+$$
+\frac{\partial\,\text{SSR}}{\partial b} \approx n \times \left(-2\,r_i\right), \qquad
+\frac{\partial\,\text{SSR}}{\partial m} \approx n \times \left(-2\,x_i\,r_i\right)
+$$
+
+$n$ ilə vurma təxmini bütün nöqtələrin cəmi ilə eyni miqyasa gətirir. Belə ki, eyni öyrənmə sürəti ilə müqayisə etmək olur. Bu, praktikada çox vaxt öyrənmə sürətinin içinə daxil edilir.
+
+Bir nöqtənin törəməsi bütün məlumatın törəməsi ilə **eyni deyil**, amma **ortalamada** ona bərabərdir. Hər addım “küylü”dür, bəzən hətta səhv istiqamətə gedir, amma çoxlu addımda düzgün istiqamət üstünlük təşkil edir. Üstəlik, hər addım $n$ dəfə ucuzdur.
+
+Ortada <Term id="mini-batch-gradient-descent" full /> var: hər addımda kiçik təsadüfi paket (məsələn, 32 və ya 256 nöqtə) istifadə olunur. Bu, praktikada standart seçimdir:
+
+| | Tam paket | Mini-paket | Stoxastik |
+|---|---|---|---|
+| Bir addımda nöqtə sayı | hamısı | 32–512 | 1 |
+| Bir addımın dəyəri | çox böyük | orta | ən kiçik |
+| Yolun forması | hamar | bir qədər küylü | zıqzaq |
+| Minimum yaxınlığında | dəqiq dayanır | kiçik titrəmə | daim titrəyir |
+| Müasir aparatda (GPU) | yaddaşa sığmaya bilər | ən səmərəli | paralellik zəif |
+
+</Section>
+
+<Section id="simulation">
+
+10 tələbənin məlumatında üç variant eyni sayda yeniləmə edir. Rəng xəritəsi SSR səthidir, dairə — ən kiçik kvadratlar həlli (32.87, 9.07).
+
+<Demo id="sq-sgd-compare" />
+
+- Tam paketin yolu (qara) hamar əyridir.
+- Stoxastik yol (qırmızımtıl) zıqzaqlıdır və minimum ətrafında titrəməyə davam edir. Onun SSR-i ən böyükdür, amma hesablanan qalıq sayı 10 dəfə azdır.
+- “Başqa təsadüfi sıra” düyməsi ilə stoxastik yolun hər dəfə fərqli olduğunu görün.
+- Öyrənmə sürətini artırın: stoxastik variant ilk olaraq qeyri-sabitləşir, çünki bir nöqtənin törəməsi bəzən çox böyük olur.
+
+</Section>
+
+<Section id="tricks">
+
+SGD-nin titrəməsini azaltmaq üçün praktik üsullar:
+
+- **Öyrənmə sürətini azaltmaq (cədvəl):** əvvəl böyük addımlarla sürətlə yaxınlaşmaq, sonra addımları kiçildib minimumda sakitləşmək. Buna öyrənmə sürəti cədvəli deyilir.
+- **Epoxalar:** nöqtələri təsadüfi qarışdırıb hamısını bir dəfə keçmək bir “epoxa” adlanır. Təlim adətən bir neçə epoxa davam edir.
+- **Mini-paketlər:** paket böyüdükcə törəmə təxmini daha dəqiq olur.
+- **İmpuls (momentum) və Adam** kimi təkmilləşdirilmiş üsullar əvvəlki addımları “yadda saxlayaraq” zıqzaqları hamarlayır. Onları neyron şəbəkələr fəslində görəcəyik.
+
+<Callout variant="insight" title="Küy həm də faydalıdır">
+Neyron şəbəkələrin itki səthində çoxlu çuxur var. SGD-nin küyü bəzən alqoritmi pis, dayaz çuxurdan “silkələyib” çıxarır. Bu, onun böyük modellərdə uğurlu olmasının səbəblərindən biridir.
+</Callout>
+
+</Section>
+
+<Section id="python">
+
+Üç variant əl ilə yazılmış kodla, sonra scikit-learn-in `SGDRegressor`-u ilə:
+
+<PythonExample id="sq05.code.sgd" />
+
+- 800 yeniləmədən sonra tam paket dəqiq minimuma çatıb (SSR 192.1). Mini-paket yaxındır (215), stoxastik isə hələ titrəyir (320). Amma stoxastik variant 10 dəfə az qalıq hesablayıb.
+- `SGDRegressor` standartlaşdırılmış xüsusiyyətlə dəqiq həllə çox yaxın nəticə verir. Əmsalları əvvəlki miqyasa qaytarmaq üçün onları standart kənarlaşmaya bölürük.
+
+</Section>
+
+<Section id="summary">
+
+- **Tam paket:** hər addımda bütün məlumat — dəqiq, amma böyük məlumatda yavaş.
+- **Stoxastik:** hər addımda bir təsadüfi nöqtə — ucuz, küylü, ortalamada düzgün istiqamətdə.
+- **Mini-paket:** praktik kompromis və müasir dərin öyrənmənin standartı.
+- Titrəməni öyrənmə sürəti cədvəli, böyük paketlər və momentum azaldır.
+
+Fəsil 5-i və kursun birinci hissəsini tamamladınız! Bilikləri [yekun testdə](/exercises/sq05.quiz.final) yoxlayın.
+
+</Section>

@@ -1,0 +1,79 @@
+<Section id="loo">
+
+$k$-nı maksimuma — nöqtə sayına — qədər artırsaq nə olar? 24 nöqtə üçün $k = 24$: hər turda **yalnız bir nöqtə** test olunur, model qalan 23 nöqtə ilə öyrədilir. Bu, <Term id="leave-one-out-cross-validation" full />dır (LOOCV, “birini kənarda saxla”).
+
+$$
+\text{CV}_{(n)} = \frac{1}{n} \sum_{i=1}^{n} \left(y_i - \hat{y}_{-i}\right)^2
+$$
+
+Burada $\hat{y}_{-i}$ — $i$-ci nöqtə **çıxarılaraq** öyrədilmiş modelin həmin nöqtə üçün proqnozudur.
+
+Üstünlükləri:
+
+- Hər turda model demək olar ki, bütün məlumatla öyrədilir, ona görə xəta təxmini pessimist deyil.
+- Təsadüf yoxdur: qarışdırmağa ehtiyac yoxdur, nəticə həmişə eynidir.
+
+Çatışmazlıqları:
+
+- Model $n$ dəfə öyrədilir. 24 nöqtə üçün problem deyil, amma milyon nöqtə üçün qeyri-mümkündür.
+- Bütün turların təlim dəstləri demək olar ki, eynidir, ona görə LOO təxmininin özünün dispersiyası böyük ola bilər.
+
+Praktik qayda: məlumat çox kiçikdirsə (onlarla nöqtə) — LOO; adi hallarda — 5 və ya 10 qat.
+
+</Section>
+
+<Section id="tuning">
+
+Çarpaz yoxlamanın ən vacib tətbiqi təkcə iki modeli müqayisə etmək deyil, həm də modelin **parametrlərini seçməkdir**. Burada iki növ parametri fərqləndirmək lazımdır:
+
+- **Model parametrləri** məlumatdan öyrənilir: xəttin kəsişməsi və meyli, polinomun əmsalları.
+- <Term id="hyperparameter" full /> isə öyrənmədən **əvvəl** biz tərəfimizdən seçilir: polinomun dərəcəsi, qərar ağacının dərinliyi, requlyarizasiyanın gücü.
+
+Hiperparametri təlim xətası ilə seçə bilmərik — 1-ci fəsildə gördük ki, təlim xətası həmişə ən çevik modeli seçir. Test dəsti ilə seçmək də yanlışdır: onda test dəsti seçimə qatılır və artıq “görülməmiş məlumat” olmur.
+
+Düzgün yol:
+
+1. Hər namizəd qiymət üçün (dərəcə 1, 2, …, 8) çarpaz yoxlama xətasını hesablayın.
+2. Ən kiçik xətalı qiyməti seçin.
+3. Seçilmiş hiperparametrlə modeli **bütün** təlim məlumatında yenidən öyrədin.
+4. (Mümkünsə) yekun keyfiyyəti əvvəlcədən kənara qoyulmuş, heç bir seçimdə iştirak etməmiş test dəstində ölçün.
+
+Bu prosedur hər namizədi sistemli şəkildə yoxladığı üçün **şəbəkə axtarışı** (<Term id="grid-search" />) adlanır.
+
+</Section>
+
+<Section id="simulation">
+
+Yuxarıdakı qrafik hər dərəcə üçün təlim xətasını (yaşıl) və çarpaz yoxlama xətasını (qırmızımtıl) göstərir. Böyük dairə — çarpaz yoxlamanın seçdiyi dərəcədir. Aşağıdakı qrafikdə seçdiyiniz dərəcə ilə bütün məlumata uyğunlaşdırılmış əyri görünür.
+
+<Demo id="sq-cv-tuning" />
+
+- Təlim xətası dərəcə artdıqca davamlı azalır və seçim üçün yararsızdır.
+- Çarpaz yoxlama xətası əvvəl azalır, dərəcə 2 ətrafında minimuma çatır, sonra artır. Dərəcə 7–8-də sürətlə böyüyür.
+- 5-qat, 10-qat və LOO eyni və ya qonşu dərəcəni seçir — nəticə sxemdən çox asılı deyil.
+
+</Section>
+
+<Section id="python">
+
+scikit-learn-də bu prosedur `GridSearchCV` ilə bir neçə sətirdə yazılır. `Pipeline` standartlaşdırmanı, polinom xüsusiyyətlərini və xətti reqressiyanı birləşdirir. Beləliklə, hər qatda bütün addımlar yalnız təlim hissəsində öyrənilir:
+
+<PythonExample id="sq02.code.tuning" />
+
+- Çarpaz yoxlama xətası dərəcə 2-də ən kiçikdir (0.0998). 3 və 4-cü dərəcələr çox az fərqlə arxadadır.
+- Təlim xətası 0.142-dən 0.053-ə qədər monoton azalır, çarpaz yoxlama xətası isə dərəcə 8-də 2.02-yə çatır — klassik həddən artıq uyğunlaşma.
+- Xətalar bir-birinə çox yaxın olduqda (0.0998, 0.1018, 0.1026) **daha sadə** modeli seçmək məntiqlidir. Sadə model daha az dispersiyalıdır və daha yaxşı izah olunur.
+- `refit=True` (standart) olduqda seçilmiş model avtomatik olaraq bütün 24 nöqtədə yenidən öyrədilir. 5 q gübrə üçün proqnoz 3.48 kq-dır.
+
+</Section>
+
+<Section id="summary">
+
+- **LOO** — hər turda bir nöqtə test; kiçik məlumat üçün ideal, böyük məlumat üçün bahalı.
+- **Hiperparametrlər** öyrənmədən əvvəl seçilir; onları çarpaz yoxlama ilə seçirik, test dəsti ilə yox.
+- **Şəbəkə axtarışı:** hər namizədi çarpaz yoxlayın → ən yaxşısını seçin → bütün məlumatla yenidən öyrədin.
+- Nəticələr yaxındırsa, sadə modelə üstünlük verin.
+
+Fəsil 2-ni tamamladınız. Bilikləri [yekun testdə](/exercises/sq02.quiz.final) yoxlayın.
+
+</Section>

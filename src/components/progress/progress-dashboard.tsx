@@ -46,7 +46,7 @@ export function ProgressDashboard({
         {chapters.map((c) => (
           <div key={c.id} className="rounded-2xl border bg-surface p-5">
             <Link href={c.href} className="font-semibold hover:text-primary">
-              {t.lesson.chapter} {c.number}: {c.title}
+              {c.label}: {c.title}
             </Link>
             <ChapterProgress lessonIds={c.lessons.map((l) => l.id)} className="my-3" />
             <ul className="grid gap-1 sm:grid-cols-2">

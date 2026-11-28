@@ -45,10 +45,25 @@ export function validateContentGraph(g: ContentGraph): string[] {
   const mediaIds = new Set(g.media.map((m) => m.id));
   const resourceIds = new Set(g.resources.map((r) => r.id));
   const partIds = new Set(g.course.parts.map((p) => p.id));
+  const bookIds = uniqueWithin(g.course.books.map((b) => b.id), "kitab");
+  uniqueWithin(g.course.books.map((b) => b.slug), "kitab slug");
+  const partBook = new Map(g.course.parts.map((p) => [p.id, p.bookId]));
+
+  // ---- Books & parts ---------------------------------------------------------
+  uniqueWithin(g.course.parts.map((p) => p.id), "hissə");
+  for (const p of g.course.parts) {
+    if (!bookIds.has(p.bookId)) err(`Hissə ${p.id}: naməlum kitab '${p.bookId}'`);
+  }
+  for (const b of g.course.books) {
+    const numbers = g.course.parts.filter((p) => p.bookId === b.id).map((p) => String(p.number));
+    if (numbers.length === 0) err(`Kitab ${b.id}: heç bir hissəsi yoxdur`);
+    uniqueWithin(numbers, `Kitab ${b.id} hissə nömrəsi`);
+  }
 
   // ---- Chapters ------------------------------------------------------------
   uniqueWithin(g.chapters.map((c) => c.slug), "fəsil slug");
-  uniqueWithin(g.chapters.map((c) => String(c.number)), "fəsil nömrəsi");
+  // Chapter numbers mirror the source book, so they are unique per book.
+  uniqueWithin(g.chapters.map((c) => `${partBook.get(c.partId) ?? "?"}#${c.number}`), "fəsil nömrəsi (kitab daxilində)");
 
   for (const c of g.chapters) {
     const at = `Fəsil ${c.id}`;

@@ -1,0 +1,57 @@
+<Section id="the-question">
+
+1-ci fəsildə məlumatı təlim və test hissələrinə böldük və modelləri test xətasına görə müqayisə etdik. Amma bir sual cavabsız qaldı: **hansı nöqtələr testə düşməlidir?**
+
+Cüt nömrəli kolları təlimə, tək nömrəliləri testə göndərdik. Niyə məhz belə? Başqa cür də bölmək olardı: ilk 18 kol təlim, son 6 kol test; və ya təsadüfi 6 kol test. Hər bölgü fərqli nəticə verə bilər. Əgər nəticə bölgüdən asılıdırsa, ona nə qədər güvənmək olar?
+
+</Section>
+
+<Section id="split-luck">
+
+Bunu yoxlayaq. 24 kolluq pomidor məlumatını təsadüfi şəkildə 18 təlim + 6 test nöqtəsinə bölürük və iki modeli müqayisə edirik:
+
+- **düz xətt**;
+- **kvadratik əyri** (dərəcə 2) — biz artıq bilirik ki, əlaqə əyilir və bu model daha uyğundur.
+
+Bir bölgüdə əyrinin test xətası kiçik olur, gözlədiyimiz kimi. Amma başqa bölgüdə testə düşən 6 nöqtə təsadüfən düz xəttə yaxın yerləşir və **düz xətt qalib görünür**. Python ilə 100 təsadüfi bölgü etdikdə düz xətt 10 dəfə qalib gəldi. Yəni təxminən hər on tədqiqatçıdan biri yanlış model seçərdi və nəticəsinə əmin olardı.
+
+<Demo id="sq-split-luck" />
+
+Aşağıdakı səpələnmə qrafikində hər nöqtə bir bölgüdür: üfüqi ox xəttin, şaquli ox əyrinin test xətasını göstərir. Diaqonaldan aşağıdakı nöqtələrdə əyri qalib gəlib. Nöqtələrin nə qədər geniş səpələndiyinə diqqət edin: eyni modelin test xətası bölgüdən asılı olaraq bir neçə dəfə dəyişə bilir.
+
+</Section>
+
+<Section id="why-it-happens">
+
+Bu dəyişkənliyin iki səbəbi var:
+
+1. **Test dəsti kiçikdir.** Cəmi 6 nöqtə ilə hesablanmış orta xəta çox “səs-küylüdür”. Bir şanssız nöqtə ortanı xeyli dəyişə bilər.
+2. **Təlim dəsti də dəyişir.** Hər bölgüdə model fərqli 18 nöqtə ilə öyrədilir, ona görə modelin özü də bir qədər fərqli olur.
+
+Test dəstini böyütsək birinci problem azalar, amma təlim üçün az məlumat qalar və modellər pisləşər. Kiçik məlumatda bu dilemma xüsusilə kəskindir: hər nöqtə həm təlim, həm də test üçün dəyərlidir.
+
+<Callout variant="insight" title="Həll ideyası">
+Bir bölgüyə güvənmək əvəzinə **bir neçə** bölgü edək və nəticələri ortalayaq. Lakin bunu sistemli şəkildə edək ki, hər nöqtə düz bir dəfə test olunsun. Bu, <Term id="cross-validation" full /> adlanır.
+</Callout>
+
+</Section>
+
+<Section id="python">
+
+100 təsadüfi bölgünün nəticəsi, sonra isə çarpaz yoxlama ilə müqayisə:
+
+<PythonExample id="sq02.code.basics" />
+
+- Tək bölgü ilə düz xətt 100 dəfədən 10-da qalib görünür.
+- Çarpaz yoxlamanın üç variantında əyri həmişə qalibdir və xətaları bir-birinə yaxındır. Növbəti dərsdə bu üsulların necə işlədiyini addım-addım görəcəyik.
+- Son sətir 4 qatın ayrı-ayrı xətalarını göstərir: 0.022-dən 0.351-ə qədər! Tək bölgünün nə qədər şansdan asılı olduğunun daha bir sübutu.
+
+</Section>
+
+<Section id="summary">
+
+- Bir təlim/test bölgüsünün nəticəsi hansı nöqtələrin testə düşdüyündən güclü asılıdır.
+- Kiçik məlumatda bu, yanlış model seçiminə gətirib çıxara bilər.
+- Həll: çoxlu bölgü edib nəticələri ortalamaq — çarpaz yoxlama.
+
+</Section>

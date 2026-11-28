@@ -1,6 +1,6 @@
 import { CheckCircle2, Link2 } from "lucide-react";
 import Link from "next/link";
-import { getChapterById, getLessonById, lessonHref, chapterHref } from "@/lib/content/repository";
+import { chapterLabel, getChapterById, getLessonById, lessonHref, chapterHref } from "@/lib/content/repository";
 import { t } from "@/lib/i18n/az";
 import type { Lesson } from "@/lib/schemas";
 
@@ -48,7 +48,7 @@ export function ObjectivesPanel({ lesson }: { lesson: Lesson }) {
                   <li key={i} className="flex gap-2">
                     <Link2 className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                     <Link href={chapterHref(c)} className="text-primary hover:underline">
-                      {t.lesson.prerequisiteChapter} {c.number}: {c.title}
+                      {chapterLabel(c)}: {c.title}
                     </Link>
                   </li>
                 );

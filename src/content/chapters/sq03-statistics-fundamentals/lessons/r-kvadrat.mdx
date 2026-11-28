@@ -1,0 +1,81 @@
+<Section id="idea">
+
+Əvvəlki dərsdə gördük ki, SSR və MSE nöqtə sayından və ölçü vahidindən asılıdır. Bizə vahidsiz, 0 ilə 1 arasında olan və “model nə qədər yaxşıdır?” sualına birbaşa cavab verən ölçü lazımdır. Bu, <Term id="r-squared" full />dır (R²).
+
+R²-ın ideyası **müqayisədir**. Modeli ən sadə alternativ ilə — **heç bir model olmadan** — müqayisə edirik. Dərs saatı haqqında heç nə bilməsəydik, hər tələbə üçün nə proqnozlaşdırardıq? Ən ağıllı cavab — orta bal, 57.8. Bu “model” üfüqi xətdir. Onun SSR-i məlumatın ümumi dəyişkənliyidir:
+
+$$
+\text{SS}(\text{mean}) = \sum_{i}\left(y_i - \bar{y}\right)^2 = 1887.6
+$$
+
+İndi dərs saatından istifadə edən xəttə keçirik və SSR 192.1-ə düşür:
+
+$$
+\text{SS}(\text{fit}) = \sum_{i}\left(y_i - \hat{y}_i\right)^2 = 192.1
+$$
+
+Dəyişkənliyin nə qədəri **yox oldu**? $1887.6 - 192.1 = 1695.5$. Bunu ümumi dəyişkənliyin payı kimi ifadə edirik:
+
+$$
+R^2 = \frac{\text{SS}(\text{mean}) - \text{SS}(\text{fit})}{\text{SS}(\text{mean})} = \frac{1887.6 - 192.1}{1887.6} \approx 0.898
+$$
+
+Şərhi: **bal dəyişkənliyinin 89.8%-i dərs saatı ilə izah olunur.** Qalan 10.2% isə modelə daxil olmayan amillərdən (yuxu, istedad, şans…) qaynaqlanır.
+
+Eyni düsturun daha qısa forması:
+
+$$
+R^2 = 1 - \frac{\text{SS}(\text{fit})}{\text{SS}(\text{mean})}
+$$
+
+</Section>
+
+<Section id="interpretation">
+
+R²-ın qiymətlərini belə oxuyuruq:
+
+- $R^2 = 1$ — bütün nöqtələr dəqiq xəttin üstündədir, qalıq yoxdur.
+- $R^2 = 0$ — model orta xətdən yaxşı deyil; $x$ $y$ haqqında heç nə demir.
+- $R^2 = 0.5$ — dəyişkənliyin yarısı izah olunur.
+
+Təlim məlumatında ən kiçik kvadratlar xətti üçün R² həmişə 0 ilə 1 arasındadır, çünki xətt heç vaxt ortadan pis ola bilməz (orta xətt meyli sıfır olan xüsusi xətdir). Amma **yeni** məlumatda R² mənfi də ola bilər: model ortadan da pis proqnoz verərsə.
+
+<Callout variant="insight" title="R² vahiddən asılı deyil">
+Balları 10-luq şkalaya keçirsək, həm SS(orta), həm də SS(xətt) 100 dəfə kiçilir. Onların nisbəti, yəni R², dəyişmir — 0.8982 olaraq qalır. Ona görə R² fərqli məsələlərin modellərini müqayisə etməyə imkan verir.
+</Callout>
+
+R² ilə tez-tez bağlı olan başqa ədəd **korrelyasiya əmsalı** $r$-dir. Bir xüsusiyyətli xətti reqressiyada $R^2 = r^2$. Tələbələr üçün $r \approx 0.948$, $r^2 \approx 0.898$. R²-ın üstünlüyü onun şərhinin sadə olmasıdır (“izah olunan pay”) və o, çoxlu xüsusiyyətli modellərə də tətbiq olunur.
+
+</Section>
+
+<Section id="simulation">
+
+İki panel eyni nöqtələri göstərir: solda orta xətt və onun qalıq kvadratları, sağda ən kiçik kvadratlar xətti və onun kvadratları. Aşağıdakı zolaq R²-ı vizual göstərir: bütün zolaq SS(orta)-dır, yaşıl hissə xəttə keçəndə “yox olan” kvadratlardır.
+
+<Demo id="sq-r-squared" />
+
+- Küyü artırın: sağdakı kvadratlar böyüyür, R² azalır.
+- Əlaqənin gücünü artırın: soldakı kvadratlar böyüyür (məlumat daha çox dəyişir), sağdakılar isə demək olar ki, dəyişmir — R² artır.
+- Həqiqi meyli 0 edin: əlaqə yoxdur, amma R² tam sıfır olmur. 12 nöqtədə təsadüf də xəttə bir az “meyl” verir. Bu müşahidə növbəti dərsin əsas sualına aparır: **R² təsadüfən böyük ola bilərmi?**
+
+</Section>
+
+<Section id="caveats">
+
+R² faydalıdır, amma ehtiyatla istifadə edilməlidir:
+
+- **R² səbəb-nəticəni sübut etmir.** Dondurma satışı ilə boğulma halları arasında R² böyük ola bilər — hər ikisi yay istisindən asılıdır.
+- **Böyük R² modelin düzgün olduğunu göstərmir.** Əyri əlaqəyə uyğunlaşdırılmış düz xəttin də R²-ı böyük ola bilər, amma qalıqlarda sistematik naxış qalar. Həmişə qalıqların qrafikinə baxın.
+- **Xüsusiyyət əlavə etmək R²-ı heç vaxt azaltmır**, hətta xüsusiyyət mənasız olsa belə. Bunun həlli — düzəldilmiş R² (4-cü fəsil).
+- **Az nöqtə ilə R² aldadıcı ola bilər.** İki nöqtədən keçən xəttin R²-ı həmişə 1-dir! Buna görə R²-ın yanında p-dəyər də lazımdır.
+
+</Section>
+
+<Section id="summary">
+
+- $R^2 = \dfrac{\text{SS(mean)} - \text{SS(fit)}}{\text{SS(mean)}}$ — dəyişkənliyin model tərəfindən izah olunan payı.
+- 0 — ortadan yaxşı deyil, 1 — mükəmməl; vahiddən asılı deyil.
+- Bir xüsusiyyətli reqressiyada $R^2 = r^2$.
+- R² səbəbiyyəti və modelin düzgünlüyünü sübut etmir, az nöqtədə aldadıcıdır.
+
+</Section>

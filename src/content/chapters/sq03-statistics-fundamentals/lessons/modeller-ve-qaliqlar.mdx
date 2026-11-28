@@ -1,0 +1,113 @@
+<Section id="models">
+
+“Model” sözünü artıq dəfələrlə işlətmişik. İndi onu dəqiqləşdirək. **Model — məlumatdakı əlaqənin sadələşdirilmiş riyazi təsviridir.** Məsələn, tələbələr üçün düz xətt:
+
+$$
+\text{score} = 32.87 + 9.07 \times \text{hours}
+$$
+
+Bu tənlik deyir: “dərs saatı bir vahid artanda bal orta hesabla 9.07 artır”. O, heç bir tələbəni **dəqiq** təsvir etmir — 3 saat oxuyan tələbə 66 bal alıb, model isə 60.1 deyir. Amma bütün tələbələr üçün ümumi meyli tutur.
+
+Statistikada belə bir məşhur fikir var: *bütün modellər səhvdir, bəziləri faydalıdır*. Model reallığın xəritəsidir. Xəritə ərazinin özü qədər detallı olsaydı, ondan istifadə etmək mümkün olmazdı.
+
+Modelin faydası iki şeydədir:
+
+1. **Proqnoz** — yeni tələbə üçün balı təxmin etmək.
+2. **Anlama** — əlaqənin gücünü və istiqamətini ədədlə ifadə etmək (bir saat ≈ 9 bal).
+
+Bəs modelin məlumata nə qədər yaxşı uyğun gəldiyini necə ölçək?
+
+</Section>
+
+<Section id="residuals">
+
+Hər nöqtə üçün müşahidə ilə proqnoz arasındakı fərqə <Term id="residual" full /> deyilir:
+
+$$
+r_i = y_i - \hat{y}_i
+$$
+
+Qrafikdə qalıq nöqtədən xəttə qədər olan **şaquli** məsafədir (perpendikulyar yox!). Çünki biz $x$-ə görə $y$-i proqnozlaşdırırıq və səhv $y$ istiqamətində ölçülür.
+
+- Nöqtə xəttdən yuxarıdadırsa, qalıq müsbətdir (model az proqnoz edib).
+- Nöqtə xəttdən aşağıdadırsa, qalıq mənfidir (model çox proqnoz edib).
+
+10 tələbə üçün ən yaxşı xəttin qalıqları:
+
+$$
+-2.4,\ 6.1,\ -4.5,\ 4.0,\ -5.5,\ 5.9,\ -6.6,\ 1.9,\ 0.3,\ 0.8
+$$
+
+Bütün qalıqları bir ədədə necə çevirək? İlk fikir — toplamaq. Amma onların cəmi **sıfırdır**! Müsbət və mənfi qalıqlar bir-birini yeyir. Daha pisi: hər kəs üçün orta balı (57.8) proqnozlaşdıran üfüqi xəttin də qalıqlarının cəmi sıfırdır. Halbuki o, çox pis modeldir. Deməli, sadə cəm yararsızdır.
+
+</Section>
+
+<Section id="ssr">
+
+Həll — qalıqları **kvadrata** yüksəltmək. Kvadrat həmişə müsbətdir, ona görə səhvlər bir-birini yeməyəcək:
+
+$$
+\text{SSR} = \sum_{i=1}^{n} \left(y_i - \hat{y}_i\right)^2
+$$
+
+Bu, <Term id="sum-of-squared-residuals" full />dır. Gəlin iki modeli müqayisə edək:
+
+| Model | Qalıqların cəmi | SSR |
+|---|---|---|
+| Orta xətt (hər kəsə 57.8) | 0 | 1887.6 |
+| Ən yaxşı xətt (32.87 + 9.07·saat) | 0 | 192.1 |
+
+SSR fərqi aydın göstərir: xətt orta proqnozdan təxminən 10 dəfə yaxşıdır.
+
+Niyə məhz kvadrat, mütləq qiymət $\lvert r_i \rvert$ yox? Bunun bir neçə səbəbi var:
+
+- **Böyük səhvlər daha ağır cəzalanır.** 10 ballıq bir səhv (kvadratı 100) dörd 5 ballıq səhvdən (cəmi 100) pis deyil, amma iki 5 ballıq səhvdən (50) iki dəfə pisdir.
+- **Riyazi rahatlıq.** Kvadrat funksiyanın hər yerdə hamar törəməsi var. Bu, 4-cü və 5-ci fəsillərdə minimumu tapmağı asanlaşdırır. Mütləq qiymətin sıfırda “küncü” var.
+- **Statistik əsas.** Səhvlər normal paylanırsa, SSR-i minimallaşdırmaq ən ehtimallı modeli tapmaq deməkdir.
+
+</Section>
+
+<Section id="mse">
+
+SSR-in bir problemi var: o, **nöqtə sayından** asılıdır. 1000 tələbəlik məlumatda SSR, hətta model eyni dərəcədə yaxşı olsa da, 10 tələbəlik məlumatdan təxminən 100 dəfə böyük olacaq. Fərqli ölçülü məlumatları müqayisə etmək üçün SSR-i nöqtə sayına bölürük:
+
+$$
+\text{MSE} = \frac{\text{SSR}}{n} = \frac{1}{n}\sum_{i=1}^{n}\left(y_i - \hat{y}_i\right)^2
+$$
+
+Bu, <Term id="mean-squared-error" full />dır. Tələbələr üçün $\text{MSE} = 192.1 / 10 = 19.2$.
+
+MSE-nin də zəif cəhəti var: o, **ölçü vahidindən** asılıdır və vahidin kvadratı ilə ifadə olunur (bal²). Ballar 100-lük əvəzinə 10-luq şkalada olsaydı, eyni modelin MSE-si 100 dəfə kiçik — 0.192 olardı. MSE-yə baxıb “bu model yaxşıdır, ya pis?” demək çətindir. Onun kökü (RMSE) ən azı əvvəlki vahidə qayıdır: $\sqrt{19.2} \approx 4.4$ bal — model orta hesabla təxminən 4–5 bal səhv edir.
+
+Vahiddən asılı olmayan ölçü üçün növbəti dərsə — R²-a keçəcəyik.
+
+</Section>
+
+<Section id="simulation">
+
+Xəttin kəsişməsini və meylini sürgülərlə dəyişin. Hər qalığın kvadratı həqiqi kvadrat kimi çəkilib: yaşıl kvadratlar müsbət, qırmızımtıl kvadratlar mənfi qalıqlardır. Kvadratların ümumi sahəsi SSR-dir.
+
+<Demo id="sq-residual-squares" />
+
+- SSR-i əl ilə nə qədər kiçildə bilərsiniz? Sonra “Ən yaxşı xətt” düyməsini basın — mümkün olan ən kiçik qiymət 192.1-dir.
+- “Orta xətt” düyməsi üfüqi xətti göstərir. Qalıqların cəmi 0, SSR isə 1887.6-dır.
+- Meyli çox böyütsəniz, bəzi kvadratların necə nəhəngləşdiyinə baxın: kvadratlaşdırma böyük səhvləri çox ağır cəzalandırır.
+
+</Section>
+
+<Section id="python">
+
+İki modelin qalıqları, SSR, MSE və (növbəti dərs üçün) R². Son sətir şkalanı dəyişməyin MSE-yə və R²-a təsirini göstərir:
+
+<PythonExample id="sq03.code.residuals" />
+
+</Section>
+
+<Section id="summary">
+
+- **Model** — əlaqənin sadələşdirilmiş riyazi təsviri; mükəmməl deyil, amma faydalıdır.
+- **Qalıq** = müşahidə − proqnoz, yəni şaquli məsafə.
+- Qalıqların cəmi yararsızdır (sıfır olur); **SSR** kvadratları toplayır.
+- **MSE** = SSR / $n$ — nöqtə sayından asılı deyil, amma vahiddən asılıdır.
+
+</Section>

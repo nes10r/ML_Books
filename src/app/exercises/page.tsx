@@ -4,7 +4,7 @@ import Link from "next/link";
 import { PracticeTaskList } from "@/components/exercises/practice-task-list";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { QuizScoreBadge } from "@/components/quiz/quiz-score";
-import { getChapters, getExercises, getLessonById, getQuizzes } from "@/lib/content/repository";
+import { chapterLabel, getChapters, getExercises, getLessonById, getQuizzes } from "@/lib/content/repository";
 import { t } from "@/lib/i18n/az";
 
 export const metadata: Metadata = { title: t.exercises.title };
@@ -23,7 +23,7 @@ export default function ExercisesPage() {
         return (
           <section key={chapter.id} className="space-y-8" aria-labelledby={`ex-${chapter.id}`}>
             <h2 id={`ex-${chapter.id}`} className="font-serif text-2xl font-semibold">
-              {t.lesson.chapter} {chapter.number}: {chapter.title}
+              {chapterLabel(chapter)}: {chapter.title}
             </h2>
             <div>
               <h3 className="mb-3 font-semibold">{t.exercises.quizzes}</h3>

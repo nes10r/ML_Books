@@ -1,0 +1,108 @@
+<Section id="goal">
+
+Əvvəlki fəsillərdə dəfələrlə “ən yaxşı xətt” ifadəsini işlətdik və onu hazır şəkildə götürdük: bal ≈ 32.87 + 9.07 × saat. İndi bu xəttin **necə tapıldığını** öyrənəcəyik. <Term id="linear-regression" full /> üç sualın cavabıdır:
+
+1. Məlumata ən yaxşı uyğun gələn xətt hansıdır? — **ən kiçik kvadratlar**, bu dərs.
+2. Xətt məlumatın nə qədərini izah edir? — **R²**.
+3. Bu əlaqə təsadüfi ola bilərmi? — **p-dəyər**.
+
+Son iki sual növbəti dərsdədir.
+
+“Ən yaxşı” sözünü 3-cü fəsildə dəqiqləşdirdik: qalıqların kvadratları cəmi (SSR) ən kiçik olan xətt. Buna görə üsul <Term id="least-squares" full /> adlanır. Xəttin iki parametri var — kəsişmə $b$ və meyl $m$. SSR onların funksiyasıdır:
+
+$$
+\text{SSR}(b, m) = \sum_{i=1}^{n}\left(y_i - (b + m\,x_i)\right)^2
+$$
+
+Məqsəd: bu funksiyanı minimallaşdıran $b$ və $m$-i tapmaq.
+
+</Section>
+
+<Section id="rotating">
+
+Gəlin əvvəlcə məsələni bir parametrə endirək. Riyazi olaraq göstərmək olar ki, ən kiçik kvadratlar xətti həmişə **orta nöqtədən** $(\bar{x}, \bar{y})$ keçir. Tələbələr üçün bu nöqtə $(2.75,\ 57.8)$-dir. Deməli, xətti bu nöqtənin ətrafında **fırladaraq** axtarmaq olar: hər meyl üçün kəsişmə avtomatik təyin olunur, $b = \bar{y} - m\,\bar{x}$.
+
+İndi meyli addım-addım dəyişib hər dəfə SSR-i hesablayaq:
+
+| Meyl | 5 | 7 | 8 | **9.07** | 10 | 11 | 13 |
+|---|---|---|---|---|---|---|---|
+| SSR | 533.2 | 280.2 | 215.6 | **192.1** | 210.1 | 269.2 | 511.2 |
+
+Meyl çox kiçik olanda xətt çox “yastıdır” və sağdakı tələbələri az qiymətləndirir. Çox böyük olanda isə çox “dikdir”. Arada bir ən yaxşı qiymət var. Bu cədvəli qrafik kimi çəksək, **çökək əyri** (parabola) alırıq və bizə onun **ən aşağı nöqtəsi** lazımdır.
+
+</Section>
+
+<Section id="simulation">
+
+Sürgü ilə meyli dəyişin. Yuxarıda xətt orta nöqtənin (narıncı dairə) ətrafında fırlanır, aşağıda isə uyğun SSR əyri üzərində nöqtə kimi görünür. Narıncı toxunan xətt əyrinin həmin nöqtədəki meylini — **törəməsini** göstərir.
+
+<Demo id="sq-ssr-landscape" />
+
+Toxunan xəttə diqqət edin:
+
+- Minimumdan solda o, aşağıya meyllidir (törəmə mənfidir): meyli artırmaq SSR-i azaldır.
+- Minimumdan sağda yuxarıya meyllidir (törəmə müsbətdir): meyli azaltmaq lazımdır.
+- **Tam minimumda üfüqidir: törəmə sıfırdır.**
+
+Bu son müşahidə ən kiçik kvadratların açarıdır.
+
+</Section>
+
+<Section id="derivative">
+
+Funksiyanın minimumunda <Term id="derivative" full /> sıfırdır. Deməli, SSR-in $b$ və $m$-ə görə törəmələrini tapıb sıfıra bərabər etmək kifayətdir. Bu, iki tənlik verir:
+
+$$
+\frac{\partial\, \text{SSR}}{\partial b} = -2\sum_{i}\left(y_i - b - m\,x_i\right) = 0,
+\qquad
+\frac{\partial\, \text{SSR}}{\partial m} = -2\sum_{i} x_i\left(y_i - b - m\,x_i\right) = 0
+$$
+
+(Bu törəmələrin necə alındığını 5-ci fəsildə zəncir qaydası ilə addım-addım göstərəcəyik.)
+
+Birinci tənlikdən: $\sum y_i = n\,b + m\sum x_i$, yəni $b = \bar{y} - m\,\bar{x}$. Bu, xəttin orta nöqtədən keçdiyinin sübutudur! Bunu ikinci tənlikdə yerinə qoyub sadələşdirsək, meyl üçün qapalı düstur alırıq:
+
+$$
+m = \frac{S_{xy}}{S_{xx}} = \frac{\sum_i (x_i - \bar{x})(y_i - \bar{y})}{\sum_i (x_i - \bar{x})^2},
+\qquad
+b = \bar{y} - m\,\bar{x}
+$$
+
+</Section>
+
+<Section id="worked-example">
+
+Tələbələr üçün addım-addım:
+
+1. Ortalar: $\bar{x} = 2.75$, $\bar{y} = 57.8$.
+2. Hər tələbə üçün $(x_i - \bar{x})$ və $(y_i - \bar{y})$ hesablanır. Məsələn, 1-ci tələbə: $(0.5 - 2.75) = -2.25$ və $(35 - 57.8) = -22.8$; hasil $51.3$.
+3. Bütün hasillərin cəmi: $S_{xy} = 187.0$.
+4. $x$ kənarlaşmalarının kvadratları cəmi: $S_{xx} = 20.625$.
+5. Meyl: $m = 187.0 / 20.625 \approx 9.0667$.
+6. Kəsişmə: $b = 57.8 - 9.0667 \times 2.75 \approx 32.8667$.
+
+Nəticə: bal ≈ 32.87 + 9.07 × saat. Kitabxananın verdiyi ədədlər məhz budur.
+
+<Callout variant="info" title="Bir xüsusiyyətdən çoxuna">
+Çoxlu xüsusiyyət olduqda eyni ideya matris şəklində yazılır və “normal tənlik” adlanır. Çox böyük məlumatda isə qapalı düstur əvəzinə SSR-i addım-addım azaldan qradiyent enmə istifadə olunur (5-ci fəsil).
+</Callout>
+
+</Section>
+
+<Section id="python">
+
+Düsturla, SSR cədvəli ilə və `scipy.stats.linregress` ilə:
+
+<PythonExample id="sq04.code.least-squares" />
+
+Üç üsul eyni cavabı verir. `linregress` əlavə olaraq R² və p-dəyəri də qaytarır — növbəti dərsdə onları şərh edəcəyik.
+
+</Section>
+
+<Section id="summary">
+
+- **Ən kiçik kvadratlar:** SSR-i minimallaşdıran xətti seçirik.
+- SSR meylin funksiyası kimi çökək əyridir; minimumda törəmə sıfırdır.
+- Qapalı həll: $m = S_{xy} / S_{xx}$, $b = \bar{y} - m\bar{x}$. Xətt həmişə $(\bar{x}, \bar{y})$-dən keçir.
+
+</Section>

@@ -17,6 +17,11 @@ import { chapter16LessonLoaders } from "./chapters/16-vision-multimodal-transfor
 import { chapter17LessonLoaders } from "./chapters/17-speeding-up-transformers/lessons";
 import { chapter18LessonLoaders } from "./chapters/18-autoencoders-gans-diffusion/lessons";
 import { chapter19LessonLoaders } from "./chapters/19-reinforcement-learning/lessons";
+import { sqChapter01LessonLoaders } from "./chapters/sq01-ml-fundamentals/lessons";
+import { sqChapter02LessonLoaders } from "./chapters/sq02-cross-validation/lessons";
+import { sqChapter03LessonLoaders } from "./chapters/sq03-statistics-fundamentals/lessons";
+import { sqChapter04LessonLoaders } from "./chapters/sq04-linear-regression/lessons";
+import { sqChapter05LessonLoaders } from "./chapters/sq05-gradient-descent/lessons";
 import type { LessonLoader } from "./types";
 
 export const lessonLoaders: Record<string, LessonLoader> = {
@@ -39,4 +44,9 @@ export const lessonLoaders: Record<string, LessonLoader> = {
   ...chapter17LessonLoaders,
   ...chapter18LessonLoaders,
   ...chapter19LessonLoaders,
+  ...sqChapter01LessonLoaders,
+  ...sqChapter02LessonLoaders,
+  ...sqChapter03LessonLoaders,
+  ...sqChapter04LessonLoaders,
+  ...sqChapter05LessonLoaders,
 };

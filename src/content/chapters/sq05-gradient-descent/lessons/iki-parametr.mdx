@@ -1,0 +1,80 @@
+<Section id="two-at-once">
+
+İndi meyli də sərbəst buraxaq və **hər iki** parametri — kəsişmə $b$ və meyl $m$ — birlikdə optimallaşdıraq. Prinsip dəyişmir, sadəcə hər addımda iki törəmə hesablanır və iki parametr eyni anda yenilənir:
+
+$$
+b_{\text{new}} = b - \alpha\,\frac{\partial\,\text{SSR}}{\partial b},
+\qquad
+m_{\text{new}} = m - \alpha\,\frac{\partial\,\text{SSR}}{\partial m}
+$$
+
+Burada $\alpha$ öyrənmə sürətidir. İki törəmədən ibarət vektor **qradiyent** adlanır:
+
+$$
+\nabla\,\text{SSR} = \left(\frac{\partial\,\text{SSR}}{\partial b},\ \frac{\partial\,\text{SSR}}{\partial m}\right)
+$$
+
+Qradiyent funksiyanın **ən sürətlə artdığı** istiqaməti göstərir. Biz onun əksinə gedirik — ən sürətlə **enən** istiqamətə. Alqoritmin adı da buradandır.
+
+</Section>
+
+<Section id="landscape">
+
+Bir parametrdə SSR əyri idi. İki parametrdə o, **səthdir**: bir ox kəsişmə, bir ox meyl, hündürlük isə SSR. Səthi yuxarıdan baxan xəritə kimi təsəvvür edin — dağların hündürlüyünü rəng göstərir. Qradiyent enmə dumanlı dağda vadiyə enən adama bənzəyir: o, ətrafı görmür, yalnız ayağının altındakı yamacı hiss edir və hər dəfə ən dik enən istiqamətə bir addım atır.
+
+Xətti reqressiyanın SSR səthi **qabarıq**dır (<Term id="convex-function" full />): bir qab kimi, yeganə dibi var. Haradan başlasaq da, kifayət qədər kiçik addımlarla mütləq həmin minimuma çatacağıq. Neyron şəbəkələrdə vəziyyət mürəkkəbdir: səthdə bir neçə çuxur ola bilər.
+
+**Əl ilə ilk addım.** $(1, 4)$, $(2, 5)$, $(3, 9)$; başlanğıc $b = 0$, $m = 0$, $\alpha = 0.01$.
+
+- Qalıqlar: $4$, $5$, $9$; SSR $= 16 + 25 + 81 = 122$.
+- $\dfrac{\partial\,\text{SSR}}{\partial b} = -2(4 + 5 + 9) = -36$.
+- $\dfrac{\partial\,\text{SSR}}{\partial m} = -2(1 \cdot 4 + 2 \cdot 5 + 3 \cdot 9) = -2 \times 41 = -82$.
+- Addımlar: $-36 \times 0.01 = -0.36$ və $-82 \times 0.01 = -0.82$.
+- Yeni parametrlər: $b = 0.36$, $m = 0.82$.
+
+Meyl kəsişmədən daha sürətlə dəyişir, çünki onun törəməsi $x$-lərlə vurulur və daha böyükdür. Bu, növbəti hissədəki “zıqzaq” davranışının səbəbidir.
+
+</Section>
+
+<Section id="simulation">
+
+Rəng xəritəsi SSR səthidir: tünd yerlər böyük, açıq yerlər kiçik SSR. Narıncı yol qradiyent enmənin addımlarıdır. Qrafikə klikləyib başlanğıc nöqtəni dəyişin.
+
+<Demo id="sq-gd-two-params" />
+
+- Səth **uzunsov vadi** formasındadır. Yol əvvəl sürətlə vadinin dibinə enir, sonra dibi boyunca yavaş-yavaş minimuma sürünür.
+- Öyrənmə sürəti 0.06-dan böyük olduqda yol vadinin divarları arasında getdikcə böyüyən zıqzaqla dağılır. Bir parametrdə də belə idi, amma burada hədd **ən dik istiqamət**lə müəyyən olunur.
+- Çox kiçik sürətdə (0.005) minimuma çatmaq üçün yüzlərlə addım lazımdır.
+
+</Section>
+
+<Section id="scaling">
+
+Vadinin uzunsov olması xüsusiyyətlərin fərqli miqyasda olmasından qaynaqlanır. Kəsişmənin “xüsusiyyəti” həmişə 1-dir, meylinki isə $x$ (1-dən 3-ə qədər). Xüsusiyyətlər çox fərqli miqyasdadırsa (məsələn, otaq sayı 1–5, sahə 30–300 m²), vadi daha da uzanır və qradiyent enmə çox yavaşlayır: bir istiqamətdə addımlar çox böyük, digərində çox kiçik olur.
+
+<Callout variant="tip" title="Praktik məsləhət">
+Qradiyent enmədən əvvəl xüsusiyyətləri **standartlaşdırın** (ortanı çıxıb standart kənarlaşmaya bölün). Onda səth daha “dairəvi” olur və eyni öyrənmə sürəti bütün istiqamətlərdə yaxşı işləyir. scikit-learn-də: `StandardScaler`.
+</Callout>
+
+</Section>
+
+<Section id="python">
+
+Dörd fərqli öyrənmə sürəti ilə, dayanma şərti — hər iki addım 0.0001-dən kiçik:
+
+<PythonExample id="sq05.code.both" />
+
+- Başlanğıc törəmələr əl hesablamamızla üst-üstə düşür: $-36$ və $-82$.
+- 0.005 sürətlə 306 addım, 0.03 ilə 133, 0.055 ilə 87 addım. Hamısı analitik həllə (1, 2.5) yaxınlaşır.
+- 0.065 sürətlə alqoritm dağılır: 90 addımdan sonra parametrlər milyonlarla ölçülür.
+
+</Section>
+
+<Section id="summary">
+
+- Bir neçə parametrdə hər birinin törəməsi hesablanır və hamısı **eyni anda** yenilənir.
+- Törəmələr vektoru **qradiyentdir**; onun əksi ən sürətlə enmə istiqamətidir.
+- Xətti reqressiyanın SSR səthi qabarıqdır — yeganə minimum var.
+- Öyrənmə sürəti ən dik istiqamətə görə məhdudlaşır; xüsusiyyətləri standartlaşdırmaq enməni sürətləndirir.
+
+</Section>

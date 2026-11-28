@@ -1,16 +1,9 @@
 import { ArrowRight, BookOpen, Code2, ListChecks, Sigma, Sparkles, Library } from "lucide-react";
 import Link from "next/link";
-import { ChapterCard } from "@/components/course/chapter-card";
+import { BookCard } from "@/components/course/book-card";
 import { ContinueLearningButton } from "@/components/home/continue-learning";
 import { Button } from "@/components/ui/button";
-import {
-  getChaptersByPart,
-  getCourse,
-  getCourseStats,
-  getLessonSequence,
-  getParts,
-  lessonHref,
-} from "@/lib/content/repository";
+import { getBooks, getCourse, getCourseStats, getLessonSequence, lessonHref } from "@/lib/content/repository";
 import { t } from "@/lib/i18n/az";
 import { formatDuration } from "@/lib/utils";
 
@@ -20,11 +13,12 @@ const features = [
   { icon: Code2, title: "Python laboratoriyası", body: "Scikit-Learn və PyTorch ilə yoxlanılmış, işlək kod nümunələri.", href: "/lab" },
   { icon: ListChecks, title: "Testlər və tapşırıqlar", body: "Dərhal rəy verən bilik yoxlamaları və praktiki tapşırıqlar.", href: "/exercises" },
   { icon: Library, title: "İkidilli lüğət", body: "Hər termin Azərbaycan və ingilis dillərində izahı ilə.", href: "/glossary" },
-  { icon: BookOpen, title: "Strukturlaşdırılmış kurikulum", body: "19 fəsil: əsaslardan transformerlərə və gücləndirməli öyrənməyə.", href: "/curriculum" },
+  { icon: BookOpen, title: "Kitablara əsaslanan kurikulum", body: "Hər kitab ayrıca yoldur: praktik kursdan vizual, addım-addım bələdçiyə qədər.", href: "/curriculum" },
 ];
 
 export default function HomePage() {
   const course = getCourse();
+  const books = getBooks();
   const stats = getCourseStats();
   const sequence = getLessonSequence().map((r) => ({
     id: r.lesson.id,
@@ -32,7 +26,6 @@ export default function HomePage() {
     href: lessonHref(r.chapter, r.lesson),
     chapterNumber: r.chapter.number,
   }));
-  const parts = getParts();
 
   return (
     <main id="main">
@@ -45,15 +38,15 @@ export default function HomePage() {
           <div className="space-y-6">
             <p className="inline-flex items-center gap-2 rounded-full border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground">
               <span className="size-1.5 rounded-full bg-success" aria-hidden />
-              {stats.availableChapterCount} fəsil hazırdır · cəmi {stats.chapterCount} fəsil
+              {books.length} kitab · {stats.availableChapterCount} fəsil hazırdır
             </p>
             <h1 className="font-serif text-4xl font-semibold tracking-tight text-balance sm:text-5xl">{course.title}</h1>
             <p className="max-w-xl text-lg text-muted-foreground text-pretty">{course.description}</p>
             <div className="flex flex-wrap gap-3">
               <ContinueLearningButton sequence={sequence} />
               <Button asChild size="lg" variant="outline">
-                <Link href="/curriculum">
-                  {t.nav.curriculum}
+                <Link href="#books">
+                  {t.books.title}
                   <ArrowRight />
                 </Link>
               </Button>
@@ -78,7 +71,21 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6" aria-labelledby="features-title">
+      <section id="books" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6" aria-labelledby="books-title">
+        <h2 id="books-title" className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
+          {t.books.title}
+        </h2>
+        <p className="mt-2 max-w-2xl text-muted-foreground">{t.books.intro}</p>
+        <ul className="mt-8 grid gap-5 md:grid-cols-2">
+          {books.map((b) => (
+            <li key={b.id}>
+              <BookCard book={b} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6" aria-labelledby="features-title">
         <h2 id="features-title" className="font-serif text-2xl font-semibold tracking-tight sm:text-3xl">
           Necə öyrənirik
         </h2>
@@ -101,33 +108,6 @@ export default function HomePage() {
           ))}
         </ul>
       </section>
-
-      {parts.map((part) => (
-        <section key={part.id} className="mx-auto max-w-6xl px-4 pb-16 sm:px-6" aria-labelledby={`${part.id}-title`}>
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium text-primary">
-                {t.curriculum.part} {part.number}
-              </p>
-              <h2 id={`${part.id}-title`} className="font-serif text-2xl font-semibold tracking-tight">
-                {part.title}
-              </h2>
-            </div>
-            <Link href="/curriculum" className="text-sm font-medium text-primary hover:underline">
-              Bütün kurikulum →
-            </Link>
-          </div>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {getChaptersByPart(part.id)
-              .slice(0, 4)
-              .map((c) => (
-                <li key={c.id}>
-                  <ChapterCard chapter={c} />
-                </li>
-              ))}
-          </ul>
-        </section>
-      ))}
     </main>
   );
 }

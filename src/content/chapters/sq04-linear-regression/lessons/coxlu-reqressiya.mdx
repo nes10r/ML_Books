@@ -1,0 +1,104 @@
+<Section id="more-features">
+
+İmtahan balı təkcə dərs saatından asılı deyil. Yaxşı yatmayan tələbə imtahanda diqqətini toplaya bilmir. İstədiyimiz qədər xüsusiyyət əlavə edə bilərik. Bu, <Term id="multiple-linear-regression" full />dır:
+
+$$
+\text{score} = b_0 + b_1 \times \text{hours} + b_2 \times \text{sleep}
+$$
+
+Həndəsi olaraq bir xüsusiyyətli reqressiya müstəvidə **xətt** idisə, iki xüsusiyyətli reqressiya üçölçülü fəzada **müstəvidir**: bir ox dərs saatı, bir ox yuxu saatı, hündürlük isə bal. Daha çox xüsusiyyət olduqda “hipermüstəvi” alınır — onu təsəvvür etmək çətindir, amma riyaziyyat eyni qalır.
+
+Ən kiçik kvadratlar prinsipi də dəyişmir: SSR-i minimallaşdıran $b_0, b_1, b_2$ axtarılır. Qalıq yenə də müşahidə ilə proqnoz arasındakı fərqdir, sadəcə proqnoz bir neçə xüsusiyyətdən hesablanır. R² də eyni düsturla hesablanır — SS(orta) ilə SS(model)-in müqayisəsi.
+
+Hər əmsalın şərhi: “**digər xüsusiyyətlər sabit qalmaq şərtilə**, bu xüsusiyyət bir vahid artanda bal nə qədər dəyişir”.
+
+</Section>
+
+<Section id="example">
+
+20 tələbə üçün üç xüsusiyyət toplanıb: dərs saatı, imtahandan əvvəlki gecə yuxu saatı və — müqayisə üçün — **ayaqqabı ölçüsü**. Sonuncunun bala heç bir aidiyyəti yoxdur, o, məqsədli şəkildə əlavə olunmuş “küy” xüsusiyyətidir. Bütün kombinasiyaların nəticəsi:
+
+| Xüsusiyyətlər | R² | Düzəldilmiş R² |
+|---|---|---|
+| saat | 0.798 | 0.787 |
+| yuxu | 0.068 | 0.017 |
+| ayaqqabı | 0.002 | −0.053 |
+| saat + yuxu | **0.879** | **0.865** |
+| saat + ayaqqabı | 0.798 | 0.774 |
+| saat + yuxu + ayaqqabı | 0.879 | 0.857 |
+
+Üç maraqlı müşahidə:
+
+1. **Yuxu təkbaşına demək olar ki, heç nə izah etmir** (R² = 0.07), amma dərs saatı ilə birlikdə R²-ı 0.80-dən 0.88-ə qaldırır. Səbəb: yuxu ilə bal arasındakı əlaqə dərs saatının yaratdığı böyük dəyişkənliyin arxasında “gizlənir”. Dərs saatının təsirini çıxdıqdan sonra yuxunun töhfəsi görünür olur. Xüsusiyyətləri ayrı-ayrılıqda yoxlamaq kifayət deyil!
+2. **Ayaqqabı ölçüsü R²-ı azaltmır** (0.879 → 0.879). R² **heç vaxt azalmır**, çünki ən kiçik kvadratlar faydasız xüsusiyyətin əmsalını sıfıra yaxın seçə bilər. Hətta küy də təlim məlumatındakı bəzi təsadüfi dalğalanmaları “izah edə” bilir.
+3. **Düzəldilmiş R² isə azalır** (0.865 → 0.857).
+
+Yekun model: bal ≈ 25.97 + 7.49 · saat + 2.39 · yuxu. Hər əlavə saat yuxu, dərs saatı eyni qalmaq şərtilə, təxminən 2.4 bal qazandırır.
+
+</Section>
+
+<Section id="adjusted">
+
+R²-ın heç vaxt azalmaması böyük problemdir: xüsusiyyət əlavə etdikcə model həmişə “yaxşılaşır” kimi görünür və bu, həddən artıq uyğunlaşmaya aparır. <Term id="adjusted-r-squared" full /> bu problemi parametr sayına görə cəza ilə həll edir:
+
+$$
+R^2_{\text{adj}} = 1 - (1 - R^2)\,\frac{n - 1}{n - p - 1}
+$$
+
+Burada $n$ — nöqtə sayı, $p$ — xüsusiyyət sayıdır. Kəsr həmişə 1-dən böyükdür və $p$ artdıqca böyüyür. Yeni xüsusiyyət R²-ı kifayət qədər artırmırsa, cəza üstün gəlir və düzəldilmiş R² azalır.
+
+Saat + yuxu + ayaqqabı üçün: $1 - (1 - 0.8791) \times \frac{19}{16} = 1 - 0.1209 \times 1.1875 \approx 0.856$.
+
+Daha formal yol yenə də **F testidir**. Bu dəfə iki model müqayisə olunur: sadə model (saat) və mürəkkəb model (saat + yuxu). Surətdə əlavə xüsusiyyətin SSR-i nə qədər azaltdığı, məxrəcdə isə mürəkkəb modelin qalıq dəyişkənliyi olur:
+
+$$
+F = \frac{\left(\text{SS}(\text{simple}) - \text{SS}(\text{multiple})\right) / (p_{\text{multiple}} - p_{\text{simple}})}{\text{SS}(\text{multiple}) / (n - p_{\text{multiple}})}
+$$
+
+- Yuxu əlavə olunanda: $F = 11.42$, $p = 0.004$ — yuxu modeli əhəmiyyətli dərəcədə yaxşılaşdırır.
+- Ayaqqabı əlavə olunanda: $F \approx 0$, $p = 0.99$ — heç bir fayda yoxdur.
+
+</Section>
+
+<Section id="simulation">
+
+Xüsusiyyətləri modelə daxil edib çıxarın. Qrafik proqnozları həqiqi ballarla müqayisə edir: nöqtələr diaqonala nə qədər yaxındırsa, model bir o qədər yaxşıdır. Cədvəldə cari seçiminiz rənglənib.
+
+<Demo id="sq-multiple-regression" />
+
+- Heç bir xüsusiyyət seçməyin: bütün proqnozlar eyni — orta bal. Nöqtələr şaquli xəttə düzülür.
+- Yalnız “Yuxu saatı”: demək olar ki, dəyişiklik yoxdur. Sonra “Dərs saatı” əlavə edin: nöqtələr diaqonala yığılır.
+- Ayaqqabı ölçüsünü əlavə edib çıxarın və iki R² sütununu izləyin.
+
+</Section>
+
+<Section id="python">
+
+Bütün kombinasiyalar, yekun model və iç-içə modellərin F testi:
+
+<PythonExample id="sq04.code.multiple" />
+
+</Section>
+
+<Section id="pitfalls">
+
+<Callout variant="warning" title="Çoxlu reqressiyanın tələləri">
+
+- **Multikollinearlıq:** iki xüsusiyyət bir-biri ilə güclü əlaqəlidirsə (məsələn, santimetrlə və düymlə boy), əmsallar qeyri-sabit olur və şərh etmək çətinləşir.
+- **Səbəbiyyət:** “digər xüsusiyyətlər sabit” şərhi yalnız modelə daxil olan xüsusiyyətlərə aiddir. Modeldə olmayan amil (məsələn, motivasiya) həm dərs saatına, həm də bala təsir edə bilər.
+- **Az nöqtə, çox xüsusiyyət:** 20 nöqtə ilə 15 xüsusiyyət istifadə etsəniz, R² 1-ə yaxın olacaq, model isə yeni məlumatda yararsız olacaq. Yeganə etibarlı yoxlama — çarpaz yoxlamadır (2-ci fəsil).
+
+</Callout>
+
+</Section>
+
+<Section id="summary">
+
+- **Çoxlu reqressiya:** bir neçə xüsusiyyət, xətt əvəzinə müstəvi; ən kiçik kvadratlar prinsipi eynidir.
+- Əmsal — digər xüsusiyyətlər sabit qalmaq şərtilə təsirdir.
+- Xüsusiyyət əlavə etmək **R²-ı heç vaxt azaltmır**; **düzəldilmiş R²** və **F testi** faydasız xüsusiyyətləri aşkar edir.
+- Xüsusiyyətin təkbaşına zəif olması onun digərləri ilə birlikdə faydasız olduğunu göstərmir.
+
+Fəsil 4-ü tamamladınız. Bilikləri [yekun testdə](/exercises/sq04.quiz.final) yoxlayın.
+
+</Section>

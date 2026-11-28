@@ -1,0 +1,83 @@
+<Section id="why-statistics">
+
+Maşın öyrənməsi statistikanın üzərində qurulub. Modelin “yaxşı” olduğunu demək, proqnozun nə qədər etibarlı olduğunu bilmək, təsadüfi nəticəni həqiqi effektdən ayırmaq — bunların hamısı statistik anlayışlar tələb edir. Bu fəsildə onlardan ən vaciblərini bir-bir quracağıq: histoqramlar, ehtimal paylanmaları, modellər və qalıqlar, R² və p-dəyərlər.
+
+Başlanğıc nöqtəsi sadədir: məlumat **dəyişkəndir**. Eyni bağdan yığılan almaların hamısı eyni çəkidə olmur. Bu dəyişkənliyi necə görmək və təsvir etmək olar?
+
+</Section>
+
+<Section id="building">
+
+Bir bağdan 60 alma götürüb hər birini çəkdik. Ədədlərin uzun siyahısına baxmaq heç nə demir: 138, 186, 164, 128, 151, … Gəlin onları bir **ox** üzərində yerləşdirək. Hər almanı öz çəkisinə uyğun yerə nöqtə kimi qoysaq, bəzi yerlərdə nöqtələr üst-üstə yığılır, bəzi yerlərdə seyrək olur. Amma kəsilməz məlumatda iki alma demək olar ki, heç vaxt tam eyni çəkidə olmur, ona görə nöqtələr “qüllə” yaratmır.
+
+Həll: oxu bərabər enli **qutulara** bölürük, məsələn, 10 qramlıq: 110–120, 120–130, … Sonra hər qutuya düşən almaları sayıb qutunun üstündə həmin hündürlükdə sütun çəkirik. Nəticə <Term id="histogram" full />dır:
+
+| Qutu (q) | Say | |
+|---|---|---|
+| 110–120 | 2 | ██ |
+| 120–130 | 5 | █████ |
+| 130–140 | 7 | ███████ |
+| 140–150 | 17 | █████████████████ |
+| 150–160 | 11 | ███████████ |
+| 160–170 | 11 | ███████████ |
+| 170–180 | 5 | █████ |
+| 180–190 | 2 | ██ |
+
+Bir baxışda paylanmanın **formasını** görürük: almaların çoxu 140–170 q arasındadır, çox yüngül və çox ağır almalar nadirdir, forma təxminən simmetrikdir. Orta çəki 149.8 q, <Term id="standard-deviation" full /> isə 16.2 q-dır. Sonuncu almaların ortadan orta hesabla nə qədər uzaqlaşdığını göstərir.
+
+</Section>
+
+<Section id="bins">
+
+Qutunun eni seçimdir və nəticəyə güclü təsir edir:
+
+- **Çox dar qutular** (məsələn, 2 q): əksər qutularda 0, 1 və ya 2 alma olur. Histoqram “dişli” görünür və hər təsadüfi dəyişikliyə reaksiya verir. Forma görünmür.
+- **Çox geniş qutular** (məsələn, 30 q): bütün almalar 3–4 qutuya yığılır, detallar itir. Məsələn, iki zirvəli paylanma bir zirvəli kimi görünə bilər.
+
+Universal düzgün en yoxdur. Bir neçə enə baxıb formanı ən aydın göstərəni seçmək lazımdır. Daha çox məlumat olduqda daha dar qutular istifadə etmək olar, çünki hər qutuya kifayət qədər müşahidə düşür.
+
+<Callout variant="tip" title="Hündürlük və ya sıxlıq?">
+Qutu eni dəyişəndə sütunların hündürlüyü də dəyişir (geniş qutuya daha çox alma düşür). Bunun qarşısını almaq üçün çox vaxt sayı “nöqtə sayı × qutu eni”nə bölürlər. Onda sütunların ümumi sahəsi 1 olur. Demodakı histoqram məhz belə çəkilib — bu, bizi növbəti dərsdəki ehtimal sıxlığına hazırlayır.
+</Callout>
+
+</Section>
+
+<Section id="simulation">
+
+Qutunun enini dəyişin və formanın necə dəyişdiyinə baxın. Sonra məlumat həcmini 500-ə və 5000-ə qaldırın: histoqram getdikcə hamar, zəngə bənzər əyriyə yaxınlaşır. “Normal əyrini üstünə qoy” işarəsi bu əyrini göstərir.
+
+<Demo id="sq-histogram-bins" />
+
+Aralıq sürgüləri ilə bir interval seçin. Məlumatda bu aralığa düşən almaların payı ilə əyrinin altındakı sahəyə əsasən hesablanmış pay yan-yana göstərilir.
+
+</Section>
+
+<Section id="prediction">
+
+Histoqram təkcə şəkil deyil, həm də **proqnoz alətidir**. Sual: bu bağdan götürülən növbəti alma 140 ilə 160 q arasında olacaqmı?
+
+Histoqramdan cavab: 60 almadan 29-u bu aralıqdadır, yəni $29 / 60 \approx 48.3\%$. Əgər bağın almaları dəyişməyibsə, növbəti alma üçün də ehtimal təxminən 48%-dir.
+
+Bu yanaşmanın zəif cəhəti: az məlumatla təxmin qeyri-dəqiqdir, məlumatda olmayan aralıqlar üçün isə heç bir təxmin vermir. Məsələn, 60 almanın heç biri 200 q-dan ağır deyil. Bu o deməkdirmi ki, 200 q-lıq alma **mümkün deyil**? Əlbəttə, yox. Bu problemi həll etmək üçün histoqramı riyazi əyri ilə — **ehtimal paylanması** ilə — əvəz edirik. Bu, növbəti dərsin mövzusudur.
+
+</Section>
+
+<Section id="python">
+
+60 almanın xülasəsi, mətn histoqramı və iki təxmin: məlumata və normal əyriyə əsaslanan:
+
+<PythonExample id="sq03.code.distributions" />
+
+- 140–160 q aralığı: məlumata görə 48.3%, normal əyriyə görə 46.3% — yaxındır.
+- Skriptin qalan hissəsi binomial, Puasson və eksponensial paylanmaları hesablayır. Onlara növbəti dərsdə qayıdacağıq.
+
+</Section>
+
+<Section id="summary">
+
+- **Histoqram** oxu qutulara bölüb hər qutudakı müşahidələri sayır; paylanmanın formasını göstərir.
+- Qutu eni çox dar olarsa — səs-küy, çox geniş olarsa — detal itkisi.
+- Histoqramdan ehtimalları təxmin etmək olar: aralığa düşən müşahidələrin payı.
+- Az məlumat və boş aralıqlar problemini ehtimal paylanmaları həll edir.
+
+</Section>

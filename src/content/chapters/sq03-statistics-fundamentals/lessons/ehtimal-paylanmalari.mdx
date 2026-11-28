@@ -1,0 +1,118 @@
+<Section id="idea">
+
+<Term id="probability-distribution" full /> — histoqramın “ideallaşdırılmış” formasıdır: hər mümkün nəticənin (və ya nəticələr aralığının) nə qədər ehtimallı olduğunu deyən riyazi qayda. Histoqramdan fərqli olaraq:
+
+- məlumatda olmayan qiymətlər üçün də ehtimal verir;
+- bir neçə ədədlə (parametrlə) təsvir olunur, məsələn orta və standart kənarlaşma;
+- ehtimalları dəqiq hesablamağa imkan verir.
+
+Paylanmalar iki böyük ailəyə bölünür, çünki 1-ci fəsildəki kimi məlumat da iki cürdür: **diskret** (sayılan) və **kəsilməz** (ölçülən).
+
+</Section>
+
+<Section id="discrete">
+
+**Diskret paylanmalarda** hər mümkün nəticənin öz ehtimalı var və bütün ehtimalların cəmi 1-dir.
+
+**<Term id="binomial-distribution" full />.** Futbolçu penaltidən 30% ehtimalla qol vurur ($p = 0.3$). 10 penalti vurur ($n = 10$). Düz 3 qol vurma ehtimalı nədir?
+
+Gəlin addım-addım düşünək. Əvvəlcə bir konkret ardıcıllıq götürək: ilk üç penalti qol, qalan yeddisi qaçırılmış. Penaltilər bir-birindən asılı deyilsə, ehtimallar vurulur:
+
+$$
+0.3 \times 0.3 \times 0.3 \times 0.7^{7} = 0.3^{3} \times 0.7^{7} \approx 0.002224
+$$
+
+Amma 3 qol başqa ardıcıllıqlarla da vurula bilər: 1-ci, 5-ci və 9-cu penalti və s. 10 penaltidən 3-nü seçməyin neçə yolu var? Bu, kombinasiyalar sayıdır:
+
+$$
+\binom{10}{3} = \frac{10!}{3!\,7!} = \frac{10 \times 9 \times 8}{3 \times 2 \times 1} = 120
+$$
+
+Hər ardıcıllığın ehtimalı eynidir, ona görə:
+
+$$
+P(X = 3) = \binom{10}{3}\, 0.3^{3}\, 0.7^{7} = 120 \times 0.002224 \approx 0.2668
+$$
+
+Ümumi düstur:
+
+$$
+P(X = k) = \binom{n}{k}\, p^{k} (1 - p)^{n - k}
+$$
+
+Binomial paylanma “$n$ cəhddən neçəsi uğurlu olacaq?” sualına cavab verir: neçə müştəri alış edəcək, partiyada neçə məhsul qüsurlu olacaq və s.
+
+**<Term id="poisson-distribution" full />.** Çağrı mərkəzinə saatda orta hesabla 3.5 zəng gəlir ($\lambda = 3.5$). Növbəti saatda düz 2 zəng gəlmə ehtimalı:
+
+$$
+P(X = k) = \frac{\lambda^{k} e^{-\lambda}}{k!}, \qquad P(X = 2) = \frac{3.5^{2}\, e^{-3.5}}{2!} \approx 0.1850
+$$
+
+Puasson paylanması müəyyən zaman və ya məkan aralığında hadisələrin **sayını** təsvir edir. Burada “cəhd sayı” yoxdur — yalnız orta sürət var.
+
+</Section>
+
+<Section id="continuous">
+
+**Kəsilməz paylanmalarda** vəziyyət fərqlidir. Almanın çəkisi istənilən qiyməti ala bilər: 152 q, 152.01 q, 152.0013 q… Mümkün qiymətlər sonsuzdur, ona görə **tam bir qiymətin ehtimalı sıfırdır**. Almanın tam 152.000… q olma ehtimalı yoxdur.
+
+Bunun əvəzinə **aralıqların** ehtimalını soruşuruq: “alma 140 ilə 160 q arasında olacaqmı?” Cavab — **ehtimal sıxlığı** əyrisinin həmin aralıq üzərindəki **sahəsidir**. Əyrinin altındakı ümumi sahə 1-dir. Bu, əvvəlki dərsdəki sıxlıq histoqramının sahəsi ilə eyni ideyadır.
+
+<Callout variant="warning" title="Sıxlıq ehtimal deyil">
+Əyrinin hündürlüyü ehtimal deyil, ehtimal sıxlığıdır. O, 1-dən böyük ola bilər (çox dar paylanmalarda). Ehtimal yalnız sahədən — yəni aralıqdan — alınır.
+</Callout>
+
+**<Term id="normal-distribution" full />** — ən məşhur kəsilməz paylanma. Orta $\mu$ ətrafında simmetrik zəng formasıdır, eni standart kənarlaşma $\sigma$ ilə müəyyən olunur:
+
+$$
+f(x) = \frac{1}{\sigma\sqrt{2\pi}}\, e^{-\frac{(x - \mu)^2}{2\sigma^2}}
+$$
+
+Düsturu əzbərləmək lazım deyil. Vacib olan onun xüsusiyyətləridir:
+
+- qiymətlərin təxminən **68%-i** $\mu \pm \sigma$, **95%-i** $\mu \pm 2\sigma$, **99.7%-i** $\mu \pm 3\sigma$ aralığındadır;
+- boy, çəki, ölçmə xətaları kimi bir çox kiçik təsirin cəmindən yaranan kəmiyyətlər təxminən normal paylanır.
+
+Almalar üçün $\mu = 149.8$, $\sigma = 16.2$: almaların ~68%-i 133.6–166 q, ~95%-i 117.4–182.2 q arasında olmalıdır. İndi 200 q-lıq alma sualına da cavab verə bilərik: bu, ortadan 3 standart kənarlaşmadan çox uzaqdır, ehtimalı 0.1%-dən azdır — mümkündür, amma çox nadirdir.
+
+**<Term id="exponential-distribution" full />** gözləmə vaxtlarını təsvir edir. Avtobuslar orta hesabla 10 dəqiqədən bir gəlirsə, 5 dəqiqədən az gözləmə ehtimalı $1 - e^{-5/10} \approx 0.39$-dur. Qısa gözləmələr ən çox, uzun gözləmələr getdikcə azdır.
+
+**<Term id="uniform-distribution" full />** — aralıqdakı hər qiymətin eyni sıxlığa malik olduğu paylanma. Məsələn, 0 ilə 1 arasında təsadüfi ədəd generatoru. Onun əyrisi üfüqi düz xətdir.
+
+</Section>
+
+<Section id="simulation">
+
+Paylanma seçin, onun parametrlərini dəyişin və $a$, $b$ sürgüləri ilə aralıq qeyd edin. Diskret paylanmalarda aralığa düşən sütunlar, kəsilməz paylanmalarda isə əyrinin altındakı sahə rənglənir.
+
+<Demo id="sq-distribution-explorer" />
+
+Sınayın:
+
+- Binomial, $n = 10$, $p = 0.3$, aralıq 3–3: 0.2668 — yuxarıdakı əl hesablaması.
+- Normal paylanmada $a = b$ seçin: ehtimal sıfırdır.
+- Normal, $\mu = 10$, $\sigma = 2.5$, aralıq 7.5–12.5: $\mu \pm \sigma$ — təxminən 0.68.
+- Binomialda $p$-ni 0.5-ə yaxınlaşdırın, $n$-i artırın: sütunlar zəngə bənzəməyə başlayır. Çoxlu kiçik təsadüfi hadisənin cəmi normal paylanmaya yaxınlaşır.
+
+</Section>
+
+<Section id="models">
+
+Paylanmalar maşın öyrənməsində hər yerdədir:
+
+- **Modelin fərziyyələri.** Xətti reqressiya çox vaxt qalıqların normal paylandığını fərz edir. Naiv Bayes (7-ci fəsil) hər sinif üçün xüsusiyyətlərin paylanmasını öyrənir.
+- **Proqnoz qeyri-müəyyənliyi.** “Bal 67 olacaq” əvəzinə “bal 60–74 arasında olacaq, 95% ehtimalla” demək daha dürüstdür.
+- **Simulyasiya.** Bu kursun demolarındakı “təsadüfi məlumat” normal və bərabər paylanmalardan generasiya olunur.
+
+Python-da bütün bu paylanmalar `scipy.stats` modulundadır: `binom.pmf`, `poisson.pmf`, `norm.cdf`, `expon.cdf`. Histoqramlar dərsindəki skript onların hamısından istifadə edir.
+
+</Section>
+
+<Section id="summary">
+
+- **Ehtimal paylanması** — nəticələrin ehtimallarını təsvir edən riyazi qayda; histoqramın ideallaşdırılmış formasıdır.
+- **Diskret:** binomial ($n$ cəhddən neçəsi uğurlu), Puasson (vaxt vahidində hadisə sayı). Ehtimallar cəmlənir.
+- **Kəsilməz:** normal, eksponensial, bərabər. Ehtimal — əyrinin altındakı sahədir; tək qiymətin ehtimalı sıfırdır.
+- Normal paylanma: 68–95–99.7 qaydası.
+
+</Section>

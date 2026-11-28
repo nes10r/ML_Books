@@ -11,10 +11,17 @@ import { validateContentGraph } from "@/lib/content/validate";
 const ROOT = process.cwd();
 const { graph, issues } = parseContent(rawContent);
 
-/** Locates a lesson's MDX file through its loader's import path in the chapter's lessons/index.ts. */
-function mdxSourceFor(chapterSlug: string, chapterNumber: number, lessonSlug: string) {
-  const dir = path.join(ROOT, "src/content/chapters", `${String(chapterNumber).padStart(2, "0")}-${chapterSlug}`, "lessons");
-  return readFileSync(path.join(dir, `${lessonSlug}.mdx`), "utf8");
+/**
+ * Chapter folder convention: `NN-slug` for the first book (ids `chNN`),
+ * `<id>-slug` for other books (e.g. `sq01-ml-fundamentals`).
+ */
+function chapterDir(c: { id: string; slug: string; number: number }) {
+  const name = c.id.startsWith("ch") ? `${String(c.number).padStart(2, "0")}-${c.slug}` : `${c.id}-${c.slug}`;
+  return path.join(ROOT, "src/content/chapters", name);
+}
+
+function mdxSourceFor(c: { id: string; slug: string; number: number }, lessonSlug: string) {
+  return readFileSync(path.join(chapterDir(c), "lessons", `${lessonSlug}.mdx`), "utf8");
 }
 
 describe("content graph", () => {
@@ -26,9 +33,34 @@ describe("content graph", () => {
     expect(validateContentGraph(graph)).toEqual([]);
   });
 
-  it("covers all 19 book chapters, numbered 1..19, split across two parts", () => {
-    expect(graph.chapters.map((c) => c.number)).toEqual(Array.from({ length: 19 }, (_, i) => i + 1));
-    expect(new Set(graph.chapters.map((c) => c.partId))).toEqual(new Set(["part-1", "part-2"]));
+  it("covers every chapter of each book, numbered 1..N within the book", () => {
+    const expected: Record<string, number> = { homl: 19, statquest: 12 };
+    expect(graph.course.books.map((b) => b.id)).toEqual(Object.keys(expected));
+    const partBook = new Map(graph.course.parts.map((p) => [p.id, p.bookId]));
+    for (const [bookId, n] of Object.entries(expected)) {
+      const numbers = graph.chapters.filter((c) => partBook.get(c.partId) === bookId).map((c) => c.number);
+      expect(numbers, bookId).toEqual(Array.from({ length: n }, (_, i) => i + 1));
+    }
+    expect(new Set(graph.chapters.map((c) => c.partId))).toEqual(new Set(["part-1", "part-2", "sq-part-1", "sq-part-2"]));
+  });
+
+  it("chapters are ordered book by book", () => {
+    const ids = graph.chapters.map((c) => c.id);
+    expect(ids.indexOf("ch19")).toBeLessThan(ids.indexOf("sq01"));
+  });
+
+  it("lesson pager never crosses book boundaries", () => {
+    for (const book of repo.getBooks()) {
+      const seq = repo.getLessonSequence(book.id);
+      if (seq.length === 0) continue;
+      expect(repo.getAdjacentLessons(seq[0]!.lesson.id).previous, book.id).toBeUndefined();
+      expect(repo.getAdjacentLessons(seq.at(-1)!.lesson.id).next, book.id).toBeUndefined();
+    }
+  });
+
+  it("chapter labels disambiguate books", () => {
+    expect(repo.chapterLabel(repo.getChapterById("ch03")!)).toBe("Fəsil 3");
+    expect(repo.chapterLabel(repo.getChapterById("sq03")!)).toBe("StatQuest · Fəsil 3");
   });
 
   it("authored chapters are published with lessons; the rest are planned placeholders", () => {
@@ -58,14 +90,14 @@ describe("lessons ↔ MDX", () => {
   it.each(lessons.map(({ c, l }) => [l.id, c, l] as const))(
     "%s: MDX <Section> ids match metadata (same order)",
     (_id, c, l) => {
-      const src = mdxSourceFor(c.slug, c.number, l.slug);
+      const src = mdxSourceFor(c, l.slug);
       const ids = [...src.matchAll(/<Section id="([^"]+)">/g)].map((m) => m[1]);
       expect(ids).toEqual(l.sections.map((s) => s.id));
     },
   );
 
   it.each(lessons.map(({ c, l }) => [l.id, c, l] as const))("%s: MDX embeds reference registered ids", (_id, c, l) => {
-    const src = mdxSourceFor(c.slug, c.number, l.slug);
+    const src = mdxSourceFor(c, l.slug);
     for (const [, id] of src.matchAll(/<Demo id="([^"]+)"/g)) expect(repo.getDemo(id!), `demo ${id}`).toBeDefined();
     for (const [, id] of src.matchAll(/<PythonExample id="([^"]+)"/g)) expect(repo.getCodeExample(id!), `code ${id}`).toBeDefined();
     for (const [, id] of src.matchAll(/<Media id="([^"]+)"/g)) expect(repo.getMedia(id!), `media ${id}`).toBeDefined();
@@ -75,7 +107,7 @@ describe("lessons ↔ MDX", () => {
 
   it("every lesson demo/code reference is actually embedded in its MDX", () => {
     for (const { c, l } of lessons) {
-      const src = mdxSourceFor(c.slug, c.number, l.slug);
+      const src = mdxSourceFor(c, l.slug);
       for (const d of l.interactiveDemoReferences) expect(src, `${l.id} → ${d}`).toContain(`<Demo id="${d}"`);
       for (const code of l.codeExampleIds) expect(src, `${l.id} → ${code}`).toContain(`<PythonExample id="${code}"`);
     }

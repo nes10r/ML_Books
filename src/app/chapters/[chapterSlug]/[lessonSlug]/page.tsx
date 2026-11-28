@@ -19,7 +19,9 @@ import { buildLessonComponents } from "@/components/mdx/lesson-mdx-components";
 import { QuizPlayer } from "@/components/quiz/quiz-player";
 import { lessonLoaders } from "@/content/lesson-loaders";
 import {
+  bookHref,
   chapterHref,
+  getBookOfChapter,
   getAdjacentLessons,
   getExercise,
   getLesson,
@@ -59,9 +61,11 @@ export default async function LessonPage({ params }: { params: Promise<Params> }
   const toc = buildToc(lesson, { hasNext: true });
   const chapterLessonIds = getVisibleLessons(chapter).map((l) => l.id);
   const lessonIndex = chapterLessonIds.indexOf(lesson.id);
+  const book = getBookOfChapter(chapter);
 
   return (
     <CourseShell
+      bookId={book.id}
       toolbar={<MobileToc entries={toc} />}
       aside={
         <>
@@ -77,7 +81,7 @@ export default async function LessonPage({ params }: { params: Promise<Params> }
         <header className="space-y-4">
           <Breadcrumbs
             items={[
-              { label: t.nav.curriculum, href: "/curriculum" },
+              { label: book.title, href: bookHref(book) },
               { label: `${t.lesson.chapter} ${chapter.number}`, href: chapterHref(chapter) },
               { label: `${t.lesson.lesson} ${lessonIndex + 1}` },
             ]}

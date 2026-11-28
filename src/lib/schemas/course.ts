@@ -84,11 +84,38 @@ export type ChapterInput = z.input<typeof chapterSchema>;
 
 export const partSchema = z.object({
   id: idSchema,
+  bookId: idSchema,
   number: z.number().int().positive(),
   title: z.string().min(2),
   description: z.string().min(10),
 });
 export type Part = z.infer<typeof partSchema>;
+
+export const bookSourceSchema = z.object({
+  title: z.string(),
+  author: z.string(),
+  publisher: z.string().optional(),
+  year: z.number().int(),
+  url: urlSchema,
+});
+
+/**
+ * A source book the platform follows. Each book owns its parts (and through
+ * them its chapters); chapter numbers mirror the book and are unique per book.
+ */
+export const bookSchema = z.object({
+  id: idSchema,
+  slug: slugSchema,
+  /** Short label used to disambiguate chapter numbers across books, e.g. "HOML". */
+  shortTitle: z.string().min(2).max(16),
+  title: z.string().min(2),
+  subtitle: z.string().min(2),
+  description: z.string().min(10),
+  /** What makes this track different — shown on the book's landing page. */
+  highlights: z.array(z.string().min(5)).default([]),
+  source: bookSourceSchema,
+});
+export type Book = z.infer<typeof bookSchema>;
 
 export const courseSchema = z.object({
   id: idSchema,
@@ -97,13 +124,7 @@ export const courseSchema = z.object({
   subtitle: z.string().min(2),
   description: z.string().min(10),
   locale: z.enum(["az"]), // extend with "en", "ru", … when multilingual content lands
-  source: z.object({
-    title: z.string(),
-    author: z.string(),
-    publisher: z.string(),
-    year: z.number().int(),
-    url: urlSchema,
-  }),
+  books: z.array(bookSchema).min(1),
   parts: z.array(partSchema).min(1),
 });
 export type Course = z.infer<typeof courseSchema>;

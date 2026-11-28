@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/course/breadcrumbs";
 import { DemoFrame } from "@/components/demos/demo-frame";
 import { PageContainer } from "@/components/layout/page-header";
-import { getDemo, getDemos, getLessonById, getTerm, lessonHref } from "@/lib/content/repository";
+import { chapterLabel, getDemo, getDemos, getLessonById, getTerm, lessonHref } from "@/lib/content/repository";
 import { t } from "@/lib/i18n/az";
 
 type Params = { demoId: string };
@@ -38,7 +38,7 @@ export default async function DemoPage({ params }: { params: Promise<Params> }) 
               {lessons.map((r) => (
                 <li key={r.lesson.id}>
                   <Link href={lessonHref(r.chapter, r.lesson)} className="text-primary hover:underline">
-                    {t.lesson.chapter} {r.chapter.number}: {r.lesson.title}
+                    {chapterLabel(r.chapter)}: {r.lesson.title}
                   </Link>
                 </li>
               ))}

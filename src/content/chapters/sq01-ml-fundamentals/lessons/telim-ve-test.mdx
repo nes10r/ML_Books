@@ -1,0 +1,92 @@
+<Section id="problem">
+
+Fərz edin ki, kənd təsərrüfatı mütəxəssisi ilə işləyirsiniz. O, 24 pomidor kolunun hər birinə fərqli miqdarda gübrə verib (0.4-dən 9.8 qrama qədər) və mövsümün sonunda hər koldan yığılan məhsulu ölçüb. Məqsəd: yeni kol üçün gübrə miqdarına görə məhsulu proqnozlaşdırmaq.
+
+Nöqtələrə baxanda görünür ki, gübrə artdıqca məhsul artır, amma bir yerdən sonra artım yavaşlayır — əlaqə **əyilir**. İki namizəd model var:
+
+- **Düz xətt** — sadə, iki parametrli.
+- **Qıvrım xətt** — nöqtələrin hamısından keçməyə çalışan, çox əyilib-bükülən əyri (yüksək dərəcəli polinom).
+
+Hansı daha yaxşıdır? İlk ağla gələn cavab: “nöqtələrə daha yaxın olan”. Qıvrım xətt nöqtələrin hamısından keçə bilər — xətası sıfırdır! Deməli, o qalibdir? **Xeyr.** Bu dərs məhz bunun niyə belə olmadığını izah edir.
+
+</Section>
+
+<Section id="train-test-idea">
+
+Bizi maraqlandıran modelin **artıq gördüyü** kollarda nə qədər yaxşı olması deyil, **yeni** kollarda nə qədər yaxşı proqnoz verməsidir. Yeni məlumatı gözləmək əvəzinə onu simulyasiya edirik: məlumatı iki yerə bölürük.
+
+- <Term id="training-set" full /> — modeli öyrətmək üçün istifadə olunan hissə. Bizim nümunədə 12 kol.
+- <Term id="test-set" full /> — model öyrənərkən **heç vaxt görmədiyi**, yalnız yoxlama üçün saxlanılan hissə. Qalan 12 kol.
+
+Proses belədir:
+
+1. Hər iki modeli yalnız təlim nöqtələri ilə öyrədirik.
+2. Hər modelə test nöqtələrinin gübrə miqdarını verib məhsulu proqnozlaşdırmağı tapşırırıq.
+3. Proqnozları həqiqi məhsulla müqayisə edirik.
+
+Müqayisə üçün hər test nöqtəsində **qalıq** hesablanır: həqiqi qiymət − proqnoz. Qalıqları kvadrata yüksəldib toplayırıq — bu, <Term id="sum-of-squared-residuals" full />dır (SSR):
+
+$$
+\text{SSR} = \sum_{i} \left(y_i - \hat{y}_i\right)^2
+$$
+
+Burada $y_i$ — həqiqi məhsul, $\hat{y}_i$ ("y-papaq") — modelin proqnozu. SSR nə qədər kiçikdirsə, model bir o qədər yaxşıdır. Niyə məhz kvadratlar götürülür — 3-cü fəsildə ətraflı danışacağıq. Qısaca: müsbət və mənfi səhvlər bir-birini yeməsin, böyük səhvlər isə daha ağır cəzalansın.
+
+</Section>
+
+<Section id="worked-example">
+
+Gəlin rəqəmlərə baxaq. Təlim və test dəstlərinin hər biri 12 koldur (cüt nömrəlilər təlim, təklər test). Fərqli çeviklikdə modellər öyrədilib:
+
+| Model | Təlim SSR | Test SSR |
+|---|---|---|
+| Düz xətt (dərəcə 1) | 1.821 | 1.918 |
+| Yumşaq əyri (dərəcə 2) | 1.250 | 0.923 |
+| Dərəcə 3 | 1.227 | **0.915** |
+| Dərəcə 5 | 0.694 | 1.738 |
+| Dərəcə 8 | 0.401 | 8.711 |
+| Qıvrım xətt (dərəcə 11) | 0.000 | 1527.748 |
+
+Cədvəli soldan sağa oxuyaq:
+
+- **Təlim SSR** model çevikləşdikcə hər dəfə azalır. Dərəcə 11-də 12 təlim nöqtəsinin hamısından dəqiq keçən əyri tapılır, təlim SSR sıfırdır.
+- **Test SSR** isə əvvəl azalır (xətt əyilməni tuta bilmirdi, yumşaq əyri tutur), sonra **kəskin artır**. Qıvrım xətt təlim nöqtələri arasında və kənarlarda vəhşicəsinə əyilir, ona görə yeni kollar üçün mənasız proqnozlar verir.
+
+Bu hadisə <Term id="overfitting" full /> adlanır: model ümumi qanunauyğunluğu deyil, təlim məlumatındakı təsadüfi səs-küyü əzbərləyir. Əks hal — düz xəttin əyilməni tuta bilməməsi — <Term id="underfitting" full />dır.
+
+<Callout variant="warning" title="Ən çox edilən səhv">
+Modeli öyrətdiyiniz məlumatla qiymətləndirmək. Təlim xətası həmişə optimistdir və çevik modellərə üstünlük verir. Model haqqında doğru fikri yalnız görmədiyi məlumat verir.
+</Callout>
+
+</Section>
+
+<Section id="simulation">
+
+Modelin çevikliyini (polinomun dərəcəsini) 1-dən 11-ə qədər dəyişin. Təlim nöqtələri dairə, test nöqtələri kvadratdır; qırmızımtıl şaquli xətlər test qalıqlarıdır.
+
+<Demo id="sq-line-vs-squiggle" />
+
+Dərəcə 2–3 ətrafında test xətası ən kiçikdir — bu, əlaqənin həqiqi formasına (yumşaq əyilmə) ən yaxın modeldir. Dərəcə 9-dan sonra qıvrım xətt qrafikin sərhədlərindən çıxır.
+
+</Section>
+
+<Section id="python">
+
+Eyni cədvəli NumPy ilə hesablayaq. `np.polyfit` verilmiş dərəcəli polinomu ən kiçik kvadratlarla uyğunlaşdırır:
+
+<PythonExample id="sq01.code.squiggle" />
+
+- `x`-i əvvəlcə $[-1, 1]$ aralığına gətiririk. Yüksək dərəcəli polinomlarda bu ədədi dəqiqlik üçün vacibdir ($9.8^{11}$ çox böyük ədəddir).
+- Nəticələr demo və cədvəllə üst-üstə düşür.
+
+</Section>
+
+<Section id="summary">
+
+- Modelləri **təlim** məlumatı ilə öyrədir, **test** məlumatı ilə qiymətləndiririk.
+- Test məlumatı modelin yeni məlumatda necə işləyəcəyini təqlid edir.
+- Təlim xətası çeviklik artdıqca həmişə azalır; test xətası isə U formasındadır.
+- Həddən artıq çevik model təlim məlumatını əzbərləyir (**həddən artıq uyğunlaşma**), həddən artıq sadə model əsas əlaqəni tutmur (**zəif uyğunlaşma**).
+- Sual qalır: hansı nöqtələrin testə düşəcəyini necə seçməli? Şanslı və ya şanssız bölgü nəticəni dəyişə bilərmi? Cavab 2-ci fəsildə — çarpaz yoxlamada.
+
+</Section>

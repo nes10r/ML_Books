@@ -1,0 +1,92 @@
+<Section id="question">
+
+Fermer iki gübrəni yoxlayır. A gübrəsi ilə 8 pomidor kolu, B gübrəsi ilə başqa 8 kol yetişdirir. Nəticələr (kq/kol):
+
+| | Məhsullar | Orta |
+|---|---|---|
+| A | 4.9, 4.8, 5.6, 5.4, 4.2, 4.9, 5.0, 4.2 | 4.875 |
+| B | 6.1, 5.2, 6.7, 6.1, 6.0, 5.4, 5.8, 4.3 | 5.700 |
+
+B-nin ortası 0.825 kq çoxdur. Bu, B-nin həqiqətən daha yaxşı olduğunu göstərir, yoxsa fərq **təsadüfən** yarana bilərdi? Axı A gübrəsi ilə də kollar arasında 4.2-dən 5.6-ya qədər fərq var. Bəlkə B qrupuna təsadüfən güclü kollar düşüb?
+
+Bu, statistikanın ən vacib suallarından biridir və onun standart cavabı **p-dəyər**dir.
+
+</Section>
+
+<Section id="null-hypothesis">
+
+Məntiq bir qədər “tərsinədir”. Əvvəlcə fərz edirik ki, **heç bir fərq yoxdur** — iki gübrə eynidir. Bu fərziyyə <Term id="null-hypothesis" full /> adlanır. Sonra soruşuruq:
+
+> Gübrələr həqiqətən eynidirsə, təkcə təsadüf nəticəsində **ən azı bu qədər böyük** fərq görmə ehtimalı nə qədərdir?
+
+Bu ehtimal <Term id="p-value" full />dir.
+
+- **p-dəyər kiçikdirsə** (məsələn, 0.01): gübrələr eyni olsaydı, belə böyük fərq çox nadir hallarda yaranardı. Ya çox nadir hadisə baş verib, ya da — daha inandırıcı olaraq — gübrələr eyni deyil. Sıfır fərziyyəni **rədd edirik**.
+- **p-dəyər böyükdürsə** (məsələn, 0.4): belə fərq təsadüfən asanlıqla yarana bilər. Fərq olduğunu iddia etmək üçün əsasımız yoxdur.
+
+Ənənəvi hədd 0.05-dir: $p \lt 0.05$ olduqda nəticə “statistik əhəmiyyətli” adlanır. Bu hədd təbiət qanunu deyil, razılaşmadır. Tibbdə və fizikada daha sərt hədlər istifadə olunur.
+
+Bizim gübrələr üçün iki qrupun ortalarını müqayisə edən **t-test** istifadə olunur. O, ortalar fərqini qrupların daxilindəki dəyişkənliklə müqayisə edir:
+
+$$
+t = \frac{\bar{y}_B - \bar{y}_A}{\text{standard error of the difference}} = 2.643, \qquad p = 0.019
+$$
+
+$p = 0.019 \lt 0.05$. Gübrələr eyni olsaydı, belə və ya daha böyük fərq təxminən 2% hallarda yaranardı. B-nin daha yaxşı olduğuna kifayət qədər əsas var.
+
+</Section>
+
+<Section id="simulation">
+
+p-dəyəri anlamağın ən yaxşı yolu təcrübəni minlərlə dəfə təkrarlamaqdır. Kompüter bunu bir anda edə bilir. Demoda hər “təcrübə” iki qrup kol yetişdirir və t-test aparır. Yuxarıda son təcrübənin kolları, aşağıda bütün təcrübələrin p-dəyərlərinin histoqramı göstərilir.
+
+<Demo id="sq-pvalue-simulator" />
+
+Bu ardıcıllıqla sınayın:
+
+1. **Həqiqi üstünlük = 0** (gübrələr eynidir). “+100” düyməsini bir neçə dəfə basın. p-dəyərlər 0 ilə 1 arasında **bərabər** paylanır və təcrübələrin təxminən **5%-i** $p \lt 0.05$ verir. Bunlar <Term id="false-positive" full />lərdir: fərq yoxdur, amma test “var” deyir.
+2. **Həqiqi üstünlük = 0.9 kq**, 8 kol/qrup. p-dəyərlər sıfıra yaxın yığılır, amma hamısı yox: təcrübələrin təxminən yarısı fərqi “görmür”.
+3. Kol sayını 32-yə qaldırın: demək olar ki, bütün təcrübələr $p \lt 0.05$ verir.
+
+Həqiqi fərq olduqda testin onu aşkar etmə ehtimalı <Term id="statistical-power" full />dür. Güc nümunə həcmi və effektin böyüklüyü ilə artır.
+
+</Section>
+
+<Section id="misconceptions">
+
+p-dəyər statistikada ən çox səhv başa düşülən anlayışdır. Yadda saxlayın:
+
+<Callout variant="warning" title="p-dəyər bunlar DEYİL">
+
+- **Sıfır fərziyyənin doğru olma ehtimalı deyil.** $p = 0.019$ “gübrələrin eyni olma ehtimalı 1.9%-dir” demək deyil. O, gübrələr eyni olduğu **şərtilə** məlumatın ehtimalıdır.
+- **Effektin böyüklüyü deyil.** Milyon kolluq təcrübədə 0.001 kq-lıq əhəmiyyətsiz fərq də çox kiçik p verə bilər. Həmişə effektin özünə də baxın: 0.825 kq.
+- **$p \ge 0.05$ fərqin olmadığını sübut etmir.** Bəlkə sadəcə nümunə kiçikdir və testin gücü çatmır.
+
+</Callout>
+
+**Çoxlu test problemi.** Həqiqi fərq olmadıqda hər test 5% ehtimalla yalançı müsbət verir. 20 fərqli gübrəni yoxlasanız, orta hesabla biri təsadüfən “əhəmiyyətli” çıxacaq. Bir çox “sensasiyalı kəşf” məhz belə yaranır. Həll: hədd düzəlişləri (məsələn, Bonferroni: 0.05 / test sayı) və nəticələri yeni məlumatda təkrarlamaq.
+
+</Section>
+
+<Section id="python">
+
+t-test, sonra 10 000 “fərqsiz” təcrübə və müxtəlif kol sayları ilə testin gücü:
+
+<PythonExample id="sq03.code.pvalues" />
+
+- Fərq olmadıqda p < 0.05 payı 0.052-dir, yəni nəzəri 5%-ə çox yaxın. p-dəyərlərin onluq qutulara paylanması demək olar ki, bərabərdir (hər qutuda ~1000).
+- Həqiqi fərq 0.9 kq olduqda güc: 4 kolla 29%, 8 kolla 56%, 16 kolla 87%, 32 kolla 99%. Fermerin təcrübəsi (8 kol) təxminən yazı-tura qədər şanslı idi. Təcrübəni planlaşdırarkən nümunə həcmini əvvəlcədən hesablamaq lazımdır.
+
+</Section>
+
+<Section id="summary">
+
+- **Sıfır fərziyyə:** “fərq yoxdur”. **p-dəyər:** sıfır fərziyyə doğru olsaydı, ən azı bu qədər ekstremal nəticənin alınma ehtimalı.
+- $p \lt 0.05$ — ənənəvi “statistik əhəmiyyət” həddi.
+- Fərq olmadıqda testlərin ~5%-i **yalançı müsbət** verir; çoxlu test bu riski artırır.
+- **Güc** — həqiqi effekti aşkar etmə ehtimalı; nümunə həcmi ilə artır.
+- p-dəyər nə sıfır fərziyyənin ehtimalıdır, nə də effektin böyüklüyü.
+
+Fəsil 3-ü tamamladınız. Bilikləri [yekun testdə](/exercises/sq03.quiz.final) yoxlayın.
+
+</Section>

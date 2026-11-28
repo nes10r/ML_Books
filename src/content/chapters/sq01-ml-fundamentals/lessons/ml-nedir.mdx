@@ -1,0 +1,95 @@
+<Section id="big-idea">
+
+<Term id="machine-learning" full />nin əsas fikri bir cümlədə belədir: **məlumatdan istifadə edərək proqnoz və ya qərar vermək**. Qalan hər şey bu ideyanın detallarıdır: məlumatı necə toplayırıq, modeli necə qururuq, onun yaxşı olub-olmadığını necə yoxlayırıq.
+
+Gəlin gündəlik bir nümunə ilə başlayaq. Siz müəllimsiniz və 10 tələbənin imtahandan əvvəl gündə neçə saat dərs oxuduğunu və imtahanda neçə bal topladığını bilirsiniz:
+
+| Tələbə | Dərs saatı | Bal |
+|---|---|---|
+| 1 | 0.5 | 35 |
+| 2 | 1.0 | 48 |
+| 3 | 1.5 | 42 |
+| 4 | 2.0 | 55 |
+| 5 | 2.5 | 50 |
+| 6 | 3.0 | 66 |
+| 7 | 3.5 | 58 |
+| 8 | 4.0 | 71 |
+| 9 | 4.5 | 74 |
+| 10 | 5.0 | 79 |
+
+Yeni semestrdə bir tələbə deyir ki, gündə 3.8 saat oxuyur. Ondan iki fərqli sual soruşa bilərik:
+
+1. **O, neçə bal toplayacaq?** Cavab ədəddir: 67, 72.5 və s.
+2. **O, imtahandan keçəcəkmi** (keçid balı 60)? Cavab kateqoriyadır: “keçər” və ya “keçməz”.
+
+Hər iki sual eyni məlumata əsaslanır, amma cavabların təbiəti fərqlidir. Maşın öyrənməsində bunlar iki əsas məsələ növüdür.
+
+</Section>
+
+<Section id="regression-classification">
+
+**Ədəd proqnozlaşdırmaq** <Term id="regression" full /> adlanır. Nümunələr: evin qiyməti, sabahkı temperatur, məhsulun miqdarı, imtahan balı.
+
+**Kateqoriya seçmək** <Term id="classification" full /> adlanır. Nümunələr: məktub spamdır, ya yox; şəkildə pişik var, ya it; xəstə sağlamdır, ya xəstə; tələbə keçəcək, ya yox.
+
+Bəzən eyni məsələni hər iki cür qurmaq olar. Balı proqnozlaşdırıb sonra 60 ilə müqayisə etsək, reqressiyanı təsnifata çevirmiş olarıq. Amma bir çox məsələdə cavabın ədədi qarşılığı yoxdur — məsələn, “pişik” ilə “it” arasında orta qiymət mənasızdır.
+
+<Callout variant="insight" title="Sadə qayda">
+Cavabı ədəd oxu üzərində yerləşdirmək və “bundan böyük / kiçik” demək mümkündürsə — reqressiya. Cavab bir neçə adlı qrupdan biridirsə — təsnifat.
+</Callout>
+
+</Section>
+
+<Section id="how-models-learn">
+
+Proqnoz vermək üçün maşın əvvəlcə məlumatdan bir **qayda** öyrənməlidir. Bu qaydaya <Term id="model" full /> deyirik. Tələbə nümunəsində ən sadə model düz xəttdir:
+
+$$
+\text{score} \approx b + m \times \text{hours}
+$$
+
+Burada $b$ — xəttin şaquli oxu kəsdiyi nöqtə (kəsişmə), $m$ — onun meylidir: hər əlavə saat balı orta hesabla nə qədər artırır. “Öyrənmək” — bu iki ədədi məlumata ən yaxşı uyğun gələcək şəkildə seçmək deməkdir. Bunun necə edildiyini 3-cü və 4-cü fəsillərdə addım-addım görəcəyik. Hələlik nəticəni bilmək kifayətdir: bizim 10 tələbə üçün ən yaxşı xətt
+
+$$
+\text{score} \approx 32.87 + 9.07 \times \text{hours}
+$$
+
+Deməli, hər əlavə saat təxminən 9 bal qazandırır. 3.8 saat oxuyan tələbə üçün proqnoz: $32.87 + 9.07 \times 3.8 \approx 67.3$ bal.
+
+Təsnifat üçün də sadə model qura bilərik: “dərs saatı müəyyən həddən çoxdursa — keçər”. Hansı hədd? Mümkün hədləri bir-bir yoxlayıb təlim məlumatında ən az səhv edəni seçirik. Bizim məlumatda ən yaxşı hədd **2.75 saat**dır: bu qayda 10 tələbədən 9-nu düz təsnif edir. Səhv edilən tələbə 3.5 saat oxuyub 58 bal toplayan 7-ci tələbədir — o, 3 saat oxuyub keçən 6-cı tələbədən çox oxuyub, amma kəsilib. Heç bir tək hədd ikisini eyni vaxtda düzgün ayıra bilməz. Real məlumat həmişə belə “qarışıq” olur, ona görə model heç vaxt mükəmməl olmur.
+
+</Section>
+
+<Section id="simulation">
+
+Aşağıdakı demoda yeni tələbənin dərs saatını dəyişin. “Proqnoz” rejimində model sizə balı, “Təsnifat” rejimində isə qərarı deyəcək. Diqqət edin: iki rejimdə qrafik eyni məlumatı göstərir, amma soruşulan sual fərqlidir.
+
+<Demo id="sq-prediction-classification" />
+
+Bir neçə şeyə fikir verin:
+
+- Reqressiya xətti məlumatın **xaricində** də proqnoz verir (məsələn, 6 saat üçün 87 bal). Amma məlumatda 5 saatdan çox oxuyan tələbə yoxdur — bu, ekstrapolyasiyadır və ehtiyatla qəbul edilməlidir. Gündə 12 saat oxumaq çətin ki, 141 bal versin!
+- Təsnifat qaydası tək bir şaquli xətdir. Onun sağında hər kəs “keçər”, solunda “keçməz” sayılır.
+
+</Section>
+
+<Section id="python">
+
+Eyni iki modeli scikit-learn ilə quraq. `LinearRegression` düz xətti, bir səviyyəli qərar ağacı (`max_depth=1`) isə tək həddi öyrənir:
+
+<PythonExample id="sq01.code.basics" />
+
+- Kitabxana bizim əl ilə tapdığımız eyni xətti (32.87 + 9.07 × saat) və eyni həddi (2.75 saat) tapdı.
+- `fit` — öyrənmə, `predict` — proqnoz. Demək olar ki, bütün scikit-learn modellərində bu iki addım eynidir.
+
+</Section>
+
+<Section id="summary">
+
+- Maşın öyrənməsi məlumatdan istifadə edərək **proqnoz** və ya **təsnifat** etməkdir.
+- **Reqressiya** ədəd, **təsnifat** kateqoriya proqnozlaşdırır.
+- **Model** məlumatdan öyrənilmiş qaydadır; ən sadəsi düz xətt və ya tək hədd.
+- Real məlumat “səs-küylü”dür, ona görə ən yaxşı model də bəzi nöqtələrdə səhv edir.
+- Növbəti sual: iki fərqli modeldən hansının daha yaxşı olduğunu necə bilək? Bunu növbəti dərsdə öyrənəcəyik.
+
+</Section>

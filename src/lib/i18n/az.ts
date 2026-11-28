@@ -92,8 +92,18 @@ export const az = {
   },
   curriculum: {
     title: "Kurikulum",
-    intro: "Kurs iki hissədən və 19 fəsildən ibarətdir. Fəsillər hazır olduqca aktivləşir.",
+    intro: "Platformadakı bütün kitablar və onların fəsilləri. Fəsillər hazır olduqca aktivləşir.",
     part: "Hissə",
+  },
+  books: {
+    title: "Kitablar",
+    intro: "Hər kitab ayrıca öyrənmə yoludur. Birindən başlayın — proqresiniz hamısı üçün yadda saxlanılır.",
+    open: "Kitabı aç",
+    chapters: "Fəsillər",
+    readyChapters: "hazır fəsil",
+    basedOn: "Əsaslandığı kitab",
+    allBooks: "Bütün kitablar",
+    whatsInside: "Bu kursda",
   },
   quiz: {
     check: "Cavabı yoxla",
@@ -205,7 +215,7 @@ export const az = {
   },
   footer: {
     attribution:
-      "Mövzu ardıcıllığı Aurélien Géron-un “Hands-On Machine Learning with Scikit-Learn and PyTorch” (O'Reilly) kitabına əsaslanır. Bütün izahlar, vizuallar və tapşırıqlar bu platforma üçün orijinal hazırlanıb.",
+      "Kursların mövzu ardıcıllığı aşağıdakı kitablara əsaslanır. Bütün izahlar, vizuallar və tapşırıqlar bu platforma üçün orijinal hazırlanıb.",
   },
 } as const;
 

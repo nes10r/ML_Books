@@ -1,0 +1,102 @@
+<Section id="derivative-intuition">
+
+Əvvəlki dərsdə törəmənin düsturunu hazır götürdük. İndi onun haradan gəldiyini anlayaq. Bunun üçün iki fikir lazımdır: törəmə nədir və **zəncir qaydası**.
+
+**Törəmə** funksiyanın verilmiş nöqtədə nə qədər sürətlə dəyişdiyini göstərir. Həndəsi olaraq — əyriyə həmin nöqtədə toxunan xəttin meylidir. Məsələn, $f(x) = x^2$ üçün:
+
+- $x = 1$-də əyri yavaş qalxır, toxunanın meyli 2-dir;
+- $x = 3$-də daha sürətli qalxır, meyl 6-dır;
+- $x = 0$-da əyri düzdür, meyl 0-dır — bu, minimumdur.
+
+Ümumi qayda: $\dfrac{d}{dx}x^2 = 2x$. Daha ümumi **qüvvət qaydası**: $\dfrac{d}{dx}x^n = n\,x^{n-1}$.
+
+Toxunan xəttin meylini təxmini hesablamağın sadə yolu da var: $x$-i bir az dəyişib funksiyanın nə qədər dəyişdiyinə baxmaq.
+
+$$
+\frac{f(x + h) - f(x)}{h}, \qquad h \to 0
+$$
+
+Məsələn, $x = 3$, $h = 0.001$: $(3.001^2 - 9) / 0.001 = 6.001$. Bu, 6-ya çox yaxındır.
+
+</Section>
+
+<Section id="chain-rule">
+
+SSR sadə $x^2$ deyil — o, **iç-içə** funksiyadır. Bir qalığa baxaq:
+
+$$
+\text{SSR}_1 = \left(\underbrace{y_1 - (b + m\,x_1)}_{\text{residual } r}\right)^2
+$$
+
+İki pillə var:
+
+1. **Daxili funksiya:** $b$ qalığı müəyyən edir: $r = y_1 - b - m\,x_1$.
+2. **Xarici funksiya:** qalıq SSR-i müəyyən edir: $\text{SSR}_1 = r^2$.
+
+<Term id="chain-rule" full /> deyir: iç-içə funksiyanın törəməsi pillələrin törəmələrinin **hasilidir**:
+
+$$
+\frac{d\,\text{SSR}_1}{d\,b} = \frac{d\,\text{SSR}_1}{d\,r} \times \frac{d\,r}{d\,b}
+$$
+
+<Callout variant="insight" title="Dişli çarxlar bənzətməsi">
+Birinci çarx ikincidən 3 dəfə sürətli fırlanır, ikinci isə üçüncüdən 2 dəfə. Birinci çarx üçüncüdən neçə dəfə sürətli fırlanır? $3 \times 2 = 6$ dəfə. Zəncir qaydası məhz budur: dəyişmə sürətləri bir-birinə vurulur.
+</Callout>
+
+</Section>
+
+<Section id="worked-example">
+
+Hər pillənin törəməsini tapaq.
+
+**Xarici pillə:** $\dfrac{d}{dr}r^2 = 2r$ (qüvvət qaydası).
+
+**Daxili pillə:** $r = y_1 - b - m\,x_1$. $b$ bir vahid artanda $r$ bir vahid azalır, çünki $y_1$ və $m\,x_1$ $b$-dən asılı deyil. Deməli, $\dfrac{dr}{db} = -1$.
+
+**Hasil:**
+
+$$
+\frac{d\,\text{SSR}_1}{d\,b} = 2r \times (-1) = -2\left(y_1 - b - m\,x_1\right)
+$$
+
+SSR bütün qalıqların kvadratlarının **cəmidir**, cəmin törəməsi isə törəmələrin cəmidir:
+
+$$
+\frac{d\,\text{SSR}}{d\,b} = -2\sum_{i}\left(y_i - b - m\,x_i\right)
+$$
+
+Əvvəlki dərsdəki düstur budur. İndi **meylə** görə törəməni də eyni yolla tapaq. Xarici pillə eynidir ($2r$), daxili pillə isə fərqlidir: $m$ bir vahid artanda $r$ $x_i$ qədər azalır, $\dfrac{dr}{dm} = -x_i$:
+
+$$
+\frac{d\,\text{SSR}}{d\,m} = -2\sum_{i} x_i\left(y_i - b - m\,x_i\right)
+$$
+
+**Rəqəmlərlə yoxlayaq.** $(1, 4)$, $(2, 5)$, $(3, 9)$ nöqtələri, $b = 0$, $m = 2.5$. Qalıqlar $1.5$, $0$, $1.5$:
+
+- $\dfrac{d\,\text{SSR}}{d\,b} = -2(1.5 + 0 + 1.5) = -6$ — əvvəlki dərsdəki kimi.
+- $\dfrac{d\,\text{SSR}}{d\,m} = -2(1 \cdot 1.5 + 2 \cdot 0 + 3 \cdot 1.5) = -2 \times 6 = -12$.
+
+Təxmini yoxlama: $b$-ni $0.001$ artıraq. Yeni qalıqlar $1.499$, $-0.001$, $1.499$; $\text{SSR} = 2 \times 1.499^2 + 0.001^2 \approx 4.494003$. Dəyişmə: $(4.494003 - 4.5) / 0.001 \approx -5.997 \approx -6$. ✓
+
+</Section>
+
+<Section id="why-it-matters">
+
+Zəncir qaydası təkcə xətti reqressiya üçün deyil. O, bütün müasir maşın öyrənməsinin əsasıdır:
+
+- **Logistik reqressiya** (6-cı fəsil): proqnoz sigmoid funksiyasından keçir. Bu, bir pillə də artırır, amma prinsip eynidir.
+- **Neyron şəbəkələr** (12-ci fəsil): onlarla, yüzlərlə pillə var. Zəncir qaydasının şəbəkənin sonundan əvvəlinə doğru sistemli tətbiqi **geri yayılma** (backpropagation) adlanır.
+- PyTorch kimi kitabxanalar bu törəmələri **avtomatik** hesablayır, amma onların nə hesabladığını bilmək xətaları başa düşmək üçün vacibdir.
+
+SSR-in əvəzinə istənilən başqa **itki funksiyası** da optimallaşdırıla bilər: mütləq xəta, log-itki və s. Yeganə tələb onun törəməsinin olmasıdır. Qradiyent enmə məhz buna görə universaldır.
+
+</Section>
+
+<Section id="summary">
+
+- **Törəmə** — toxunan xəttin meyli, funksiyanın dəyişmə sürəti; minimumda sıfırdır.
+- **Zəncir qaydası:** iç-içə funksiyanın törəməsi = pillələrin törəmələrinin hasili.
+- SSR üçün: $\dfrac{\partial\,\text{SSR}}{\partial b} = -2\sum r_i$, $\dfrac{\partial\,\text{SSR}}{\partial m} = -2\sum x_i r_i$.
+- Zəncir qaydası logistik reqressiyanın və neyron şəbəkələrin öyrədilməsinin əsasıdır.
+
+</Section>

@@ -5,6 +5,7 @@
  */
 import { rawContent } from "@/content/registry";
 import type {
+  Book,
   Chapter,
   CodeExample,
   ContentStatus,
@@ -61,11 +62,43 @@ export interface LessonRef {
 /* --------------------------------- Course -------------------------------- */
 
 export const getCourse = () => graph.course;
-export const getParts = (): Part[] => [...graph.course.parts].sort((a, b) => a.number - b.number);
+
+/* --------------------------------- Books --------------------------------- */
+
+const partById = byId(graph.course.parts);
+const bookById = byId(graph.course.books);
+
+export const getBooks = (): Book[] => graph.course.books;
+export const getBook = (id: string) => bookById.get(id);
+export const getBookBySlug = (slug: string) => graph.course.books.find((b) => b.slug === slug);
+export const bookHref = (book: Pick<Book, "slug">) => `/books/${book.slug}`;
+
+/** The book a chapter belongs to (through its part). Validation guarantees it exists. */
+export function getBookOfChapter(chapter: Pick<Chapter, "partId">): Book {
+  const book = bookById.get(partById.get(chapter.partId)?.bookId ?? "");
+  if (!book) throw new Error(`Hissə '${chapter.partId}' üçün kitab tapılmadı`);
+  return book;
+}
+
+/** "Fəsil 3" for the first book; "StatQuest · Fəsil 3" for the others — chapter numbers repeat across books. */
+export function chapterLabel(chapter: Pick<Chapter, "partId" | "number">, opts: { withBook?: boolean } = {}): string {
+  const base = `Fəsil ${chapter.number}`;
+  const book = getBookOfChapter(chapter);
+  const withBook = opts.withBook ?? book.id !== graph.course.books[0]?.id;
+  return withBook ? `${book.shortTitle} · ${base}` : base;
+}
+
+export const getParts = (bookId?: string): Part[] =>
+  graph.course.parts.filter((p) => !bookId || p.bookId === bookId).sort((a, b) => {
+    const ba = graph.course.books.findIndex((x) => x.id === a.bookId);
+    const bb = graph.course.books.findIndex((x) => x.id === b.bookId);
+    return ba - bb || a.number - b.number;
+  });
 
 /* -------------------------------- Chapters ------------------------------- */
 
-export const getChapters = (): Chapter[] => graph.chapters.filter((c) => isVisible(c.status));
+export const getChapters = (bookId?: string): Chapter[] =>
+  graph.chapters.filter((c) => isVisible(c.status) && (!bookId || partById.get(c.partId)?.bookId === bookId));
 export const getChaptersByPart = (partId: string) => getChapters().filter((c) => c.partId === partId);
 export const getChapterById = (id: string) => chapterById.get(id);
 export const getChapterBySlug = (slug: string) => getChapters().find((c) => c.slug === slug);
@@ -76,9 +109,9 @@ export function getVisibleLessons(chapter: Chapter): Lesson[] {
 
 /* --------------------------------- Lessons ------------------------------- */
 
-/** All openable lessons in course order (chapter number, then declaration order). */
-export function getLessonSequence(): LessonRef[] {
-  return getChapters()
+/** All openable lessons in course order (book, chapter number, then declaration order). */
+export function getLessonSequence(bookId?: string): LessonRef[] {
+  return getChapters(bookId)
     .filter((c) => isAvailable(c.status))
     .flatMap((chapter) =>
       getVisibleLessons(chapter)
@@ -99,8 +132,11 @@ export function getLessonById(id: string): LessonRef | undefined {
   return undefined;
 }
 
+/** Previous/next lesson within the same book — the pager never jumps between books. */
 export function getAdjacentLessons(lessonId: string): { previous?: LessonRef; next?: LessonRef } {
-  const seq = getLessonSequence();
+  const ref = getLessonById(lessonId);
+  if (!ref) return {};
+  const seq = getLessonSequence(getBookOfChapter(ref.chapter).id);
   const i = seq.findIndex((r) => r.lesson.id === lessonId);
   if (i === -1) return {};
   return { previous: seq[i - 1], next: seq[i + 1] };
@@ -136,16 +172,17 @@ export const getResources = (filter?: { chapterId?: string }): Resource[] =>
 
 /* ------------------------------ Aggregates ------------------------------- */
 
-export function getCourseStats() {
-  const chapters = getChapters();
-  const lessons = getLessonSequence();
+export function getCourseStats(bookId?: string) {
+  const chapters = getChapters(bookId);
+  const lessons = getLessonSequence(bookId);
+  const chapterIds = new Set(chapters.map((c) => c.id));
   return {
     chapterCount: chapters.length,
     availableChapterCount: chapters.filter((c) => isAvailable(c.status)).length,
     lessonCount: lessons.length,
-    demoCount: getDemos().length,
-    codeExampleCount: graph.codeExamples.length,
-    termCount: graph.glossary.length,
+    demoCount: getDemos().filter((d) => chapterIds.has(d.chapterId)).length,
+    codeExampleCount: graph.codeExamples.filter((c) => chapterIds.has(c.chapterId)).length,
+    termCount: bookId ? graph.glossary.filter((t) => t.chapterIds.some((c) => chapterIds.has(c))).length : graph.glossary.length,
     totalMinutes: lessons.reduce((s, r) => s + r.lesson.estimatedDuration, 0),
   };
 }
@@ -164,6 +201,8 @@ export interface NavChapter {
   id: string;
   slug: string;
   number: number;
+  /** Display label, e.g. "Fəsil 3" or "StatQuest · Fəsil 3". */
+  label: string;
   title: string;
   href: string;
   available: boolean;
@@ -176,8 +215,8 @@ export interface NavPart {
   chapters: NavChapter[];
 }
 
-export function getCourseNavigation(): NavPart[] {
-  return getParts().map((part) => ({
+export function getCourseNavigation(bookId?: string): NavPart[] {
+  return getParts(bookId).map((part) => ({
     id: part.id,
     number: part.number,
     title: part.title,
@@ -185,6 +224,7 @@ export function getCourseNavigation(): NavPart[] {
       id: c.id,
       slug: c.slug,
       number: c.number,
+      label: chapterLabel(c),
       title: c.title,
       href: chapterHref(c),
       available: isAvailable(c.status),

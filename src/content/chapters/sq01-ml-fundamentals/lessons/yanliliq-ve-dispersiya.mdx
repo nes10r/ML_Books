@@ -1,0 +1,98 @@
+<Section id="thought-experiment">
+
+Əvvəlki dərsdə gördük ki, düz xətt pomidor məlumatında həm təlimdə, həm testdə səhv edir, qıvrım xətt isə təlimdə mükəmməl, testdə fəlakətlidir. Bu iki fərqli “xəstəliyin” adı var: **yanlılıq** və **dispersiya**. Onları başa düşmək üçün bir fikir təcrübəsi edək.
+
+Təsəvvür edin ki, eyni sahədən **təkrar-təkrar** 12 kolluq yeni təlim dəsti toplaya bilirik. Hər dəfə kollar fərqli olur, amma onların hamısı eyni həqiqi qanunauyğunluqdan (gübrə → məhsul) gəlir və üstünə təsadüfi səs-küy əlavə olunur. Hər yeni dəstdə modeli yenidən öyrədirik və nə baş verdiyinə baxırıq.
+
+- **Düz xətt:** hər dəfə öyrədilən xətlər bir-birinə çox bənzəyir. Amma hamısı **eyni şəkildə** səhvdir: əyri qanunauyğunluğun ortasından keçir, kənarlarda isə yuxarıda, ortada aşağıda qalır.
+- **Qıvrım xətt:** hər dəfə tamam başqa formalı əyri alınır. Bir dəstdə burada qalxır, digərində eyni yerdə düşür. Ortalamada həqiqətə yaxındır, amma hər konkret dəstdə ondan çox uzaqdır.
+
+</Section>
+
+<Section id="definitions">
+
+Bu iki hal belə adlanır:
+
+**<Term id="bias" full />** — modelin həqiqi əlaqəni **sistematik** olaraq tuta bilməməsi. Ölçmək üçün çoxlu təlim dəstində öyrədilmiş modellərin **ortasını** götürüb həqiqi əyri ilə müqayisə edirik. Düz xəttin yanlılığı böyükdür: nə qədər məlumat versək də, xətt əyilə bilməz.
+
+**<Term id="variance" full />** — modelin konkret təlim dəstinə **həssaslığı**: müxtəlif dəstlərdə öyrədilmiş modellər bir-birindən nə qədər fərqlənir. Qıvrım xəttin dispersiyası böyükdür.
+
+Hər nöqtədə orta kvadratik test xətası üç hissəyə ayrılır:
+
+$$
+\text{expected error} = \text{bias}^2 + \text{variance} + \text{noise}
+$$
+
+Sonuncu hissə — **səs-küy** — məlumatın özündədir (eyni gübrə ilə iki kol fərqli məhsul verə bilər) və heç bir model onu aradan qaldıra bilməz. Qalan ikisi isə modelin seçimindən asılıdır və adətən **bir-birinə qarşı işləyir**:
+
+| | Sadə model (düz xətt) | Çevik model (qıvrım xətt) |
+|---|---|---|
+| Yanlılıq | böyük | kiçik |
+| Dispersiya | kiçik | böyük |
+| Təlim xətası | böyük | çox kiçik |
+| Test xətası | böyük | böyük |
+| Diaqnoz | zəif uyğunlaşma | həddən artıq uyğunlaşma |
+
+Yaxşı model bu ikisi arasında **tarazlıq** tapır. Buna <Term id="bias-variance-tradeoff" full /> deyilir.
+
+<Callout variant="insight" title="Hədəf atıcı bənzətməsi">
+Yanlılıq — oxların hamısının hədəfin eyni tərəfinə toplanmasıdır (nişangah əyridir). Dispersiya — oxların hər tərəfə səpələnməsidir (əl titrəyir). Ən yaxşı atıcının oxları həm mərkəzdə, həm də bir-birinə yaxındır.
+</Callout>
+
+</Section>
+
+<Section id="simulation">
+
+Demo yuxarıdakı fikir təcrübəsini real hesablamalarla edir: 20 fərqli təlim dəsti (hər birində 12 kol) yaradılır, hər birində eyni dərəcəli polinom öyrədilir. Nazik mavi xətlər onlardan 8-dir, narıncı xətt hamısının ortası, qırıq xətt isə həqiqi əlaqədir. Aşağıdakı sütunlar hər dərəcə üçün yanlılıq² və dispersiyanı göstərir.
+
+<Demo id="sq-bias-variance" />
+
+- Dərəcə 1-də mavi xətlər demək olar ki, üst-üstə düşür (dispersiya kiçik), amma hamısı qırıq xətdən uzaqdır (yanlılıq böyük).
+- Dərəcə 2–3-də ortalama əyri həqiqətlə üst-üstə düşür, mavi xətlər də hələ bir-birinə yaxındır.
+- Dərəcə 5-dən sonra mavi xətlər “dağılır”: dispersiya on və yüz dəfələrlə artır.
+- “Yeni təlim dəstləri” düyməsi ilə təcrübəni təkrarlayın — rəqəmlər bir qədər dəyişir, mənzərə isə dəyişmir.
+
+</Section>
+
+<Section id="remedies">
+
+Diaqnoz qoyulduqdan sonra nə etməli?
+
+**Yüksək yanlılıq (zəif uyğunlaşma) əlamətləri:** təlim xətası da, test xətası da böyükdür və bir-birinə yaxındır. Müalicə:
+
+- daha çevik model seçmək (məsələn, xətt əvəzinə əyri);
+- yeni, faydalı xüsusiyyətlər əlavə etmək.
+
+Daha çox məlumat burada **kömək etmir** — düz xətt milyon nöqtədə də əyilməyəcək.
+
+**Yüksək dispersiya (həddən artıq uyğunlaşma) əlamətləri:** təlim xətası kiçik, test xətası isə xeyli böyükdür. Müalicə:
+
+- daha sadə model;
+- daha çox təlim məlumatı (hər dəst həqiqətə yaxınlaşdıqca modellər də bir-birinə yaxınlaşır);
+- <Term id="regularization" /> — çevikliyi cəza ilə məhdudlaşdırmaq (9-cu fəsil);
+- bir neçə modelin ortalamasını götürmək (məsələn, təsadüfi meşə).
+
+</Section>
+
+<Section id="python">
+
+Fikir təcrübəsini Python-da 200 təlim dəsti ilə təkrarlayaq. Yanlılıq² və dispersiya 1-dən 9-a qədər gübrə aralığında ölçülür:
+
+<PythonExample id="sq01.code.bias-variance" />
+
+- Yanlılıq² dərəcə 1-dən 3-ə qədər 60 dəfə azalır (0.041 → 0.0007).
+- Dispersiya isə dərəcə 3-dən sonra sürətlə artır: dərəcə 5-də artıq 7.6-dır, yəni ayrı-ayrı modellər həqiqətdən orta hesabla $\sqrt{7.6} \approx 2.8$ kq uzaqlaşır. Bu, məhsulun özü qədər böyük səhvdir!
+- Ən kiçik cəm (yanlılıq² + dispersiya) dərəcə 2-dədir. Test xətası ilə tapdığımız nəticə ilə uyğun gəlir.
+
+</Section>
+
+<Section id="summary">
+
+- **Yanlılıq** — modelin sistematik səhvi; **dispersiya** — onun təlim dəstinə həssaslığı.
+- Gözlənilən test xətası = yanlılıq² + dispersiya + aradan qaldırıla bilməyən səs-küy.
+- Sadə modellər yüksək yanlılıq, çevik modellər yüksək dispersiya verir; yaxşı model ikisini tarazlaşdırır.
+- Diaqnoz: təlim və test xətalarını müqayisə edin. İkisi də böyükdür → yanlılıq; təlim kiçik, test böyükdür → dispersiya.
+
+Fəsil 1-i tamamladınız. Bilikləri [yekun testdə](/exercises/sq01.quiz.final) yoxlayın.
+
+</Section>

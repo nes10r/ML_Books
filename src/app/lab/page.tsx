@@ -4,7 +4,7 @@ import Link from "next/link";
 import { PythonExample } from "@/components/code/python-example";
 import { DatasetCard } from "@/components/datasets/dataset-card";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
-import { getChapters, getCodeExamples, getDatasets, getLessonById, lessonHref } from "@/lib/content/repository";
+import { chapterLabel, getChapters, getCodeExamples, getDatasets, getLessonById, lessonHref } from "@/lib/content/repository";
 import { t } from "@/lib/i18n/az";
 
 export const metadata: Metadata = { title: t.lab.title };
@@ -47,7 +47,7 @@ export default function LabPage() {
       {chapters.map((chapter) => (
         <section key={chapter.id} className="mb-14 space-y-10" aria-labelledby={`lab-${chapter.id}`}>
           <h2 id={`lab-${chapter.id}`} className="font-serif text-2xl font-semibold">
-            {t.lesson.chapter} {chapter.number}: {chapter.title}
+            {chapterLabel(chapter)}: {chapter.title}
           </h2>
           {examples
             .filter((e) => e.chapterId === chapter.id)

@@ -1,0 +1,98 @@
+<Section id="r2-again">
+
+Xətti tapdıq. İndi iki sual verək: **nə qədər** yaxşıdır və **etibarlıdırmı**?
+
+Birinci suala 3-cü fəsildəki <Term id="r-squared" full /> cavab verir. Tələbələr üçün:
+
+$$
+R^2 = \frac{\text{SS}(\text{mean}) - \text{SS}(\text{fit})}{\text{SS}(\text{mean})} = \frac{1887.6 - 192.1}{1887.6} = 0.898
+$$
+
+Bal dəyişkənliyinin 90%-ə yaxını dərs saatı ilə izah olunur. Əla nəticədir. Bəs bu, təsadüf ola bilərmi?
+
+</Section>
+
+<Section id="small-n">
+
+Ekstremal bir nümunəyə baxaq. Cəmi **üç** nöqtə: $(1, 4)$, $(2, 5)$, $(3, 9)$. Ən kiçik kvadratlar xətti $y = 1 + 2.5x$-dir və onun $R^2 = 0.893$-dür — 10 tələbədəki ilə demək olar ki, eyni!
+
+Amma üç nöqtəyə güvənmək olarmı? Düşünün: istənilən **iki** nöqtədən keçən xəttin R²-ı həmişə 1-dir, çünki xətt hər iki nöqtədən dəqiq keçir. Üç nöqtə ilə vəziyyət bir az yaxşıdır, amma çox deyil. Python ilə yoxlayaq: tamamilə **əlaqəsiz** təsadüfi ədədlərdən 3 nöqtə yaratsaq, R² təxminən 29% hallarda 0.8-dən böyük çıxır!
+
+Deməli, R² təkbaşına kifayət deyil. Bizə “bu R² nə qədər inandırıcıdır?” sualının cavabı lazımdır. Bu, yenə də <Term id="p-value" full />dir. Bu dəfə sıfır fərziyyə belədir: **$x$ ilə $y$ arasında heç bir əlaqə yoxdur** (həqiqi meyl sıfırdır).
+
+</Section>
+
+<Section id="f-statistic">
+
+Reqressiyanın p-dəyəri <Term id="f-statistic" full /> vasitəsilə hesablanır. Onun ideyası R²-a çox bənzəyir, amma bir vacib fərqlə: **parametr sayını və nöqtə sayını nəzərə alır.**
+
+$$
+F = \frac{\left(\text{SS}(\text{mean}) - \text{SS}(\text{fit})\right) / (p_{\text{fit}} - p_{\text{mean}})}{\text{SS}(\text{fit}) / (n - p_{\text{fit}})}
+$$
+
+Gəlin hissə-hissə oxuyaq:
+
+- **Surət:** xəttin izah etdiyi dəyişkənlik, əlavə parametr sayına bölünmüş. Orta xəttin 1 parametri var (orta), düz xəttin 2 (kəsişmə və meyl). Fərq: $2 - 1 = 1$.
+- **Məxrəc:** izah olunmayan dəyişkənlik (qalıqlar), “sərbəstlik dərəcələrinə” $n - 2$ bölünmüş. Bu, “hər əlavə nöqtənin gətirdiyi qalıq”dır.
+
+Böyük $F$ o deməkdir ki, xəttin izah etdiyi hissə qalan səs-küydən xeyli böyükdür.
+
+**10 tələbə:**
+
+$$
+F = \frac{(1887.6 - 192.1) / 1}{192.1 / (10 - 2)} = \frac{1695.5}{24.0} \approx 70.6
+$$
+
+**3 nöqtə:** $\text{SS(mean)} = 14$, $\text{SS(fit)} = 1.5$:
+
+$$
+F = \frac{(14 - 1.5) / 1}{1.5 / (3 - 2)} = \frac{12.5}{1.5} \approx 8.33
+$$
+
+Məxrəcdəki $n - 2$ fərqi yaradır: 3 nöqtədə qalıqlar cəmi **bir** sərbəstlik dərəcəsinə bölünür, yəni səs-küy haqqında demək olar ki, heç nə bilmirik.
+
+**F-dən p-yə.** Sıfır fərziyyə doğru olduqda (əlaqə yoxdursa) $F$-in necə paylandığı məlumdur — buna F paylanması deyilir. Onun formasını iki sərbəstlik dərəcəsi müəyyən edir. p-dəyər müşahidə etdiyimiz $F$-dən sağdakı sahədir:
+
+| | n | R² | F | p |
+|---|---|---|---|---|
+| 10 tələbə | 10 | 0.898 | 70.6 | 0.00003 |
+| 3 nöqtə | 3 | 0.893 | 8.33 | 0.212 |
+
+İki məlumatın R²-ı demək olar ki, eynidir, amma p-dəyərləri 7000 dəfə fərqlənir! 10 tələbədə əlaqə demək olar ki, şübhəsizdir. 3 nöqtədə isə “bu, təsadüf ola bilər” fərziyyəsini rədd etmək üçün əsas yoxdur.
+
+<Callout variant="insight" title="İki sual, iki ədəd">
+**R²** — əlaqə nə qədər **güclüdür**? **p-dəyər** — bu əlaqəyə nə qədər **güvənmək** olar? Yaxşı nəticə üçün hər ikisi lazımdır: böyük R² və kiçik p.
+</Callout>
+
+</Section>
+
+<Section id="simulation">
+
+Nöqtə sayını, həqiqi meyli və küyü dəyişin. Qırıq xətt həqiqi əlaqədir, mavi xətt nümunədən öyrənilmiş xətdir. Sonuncu statistika eyni şərtlərdə 200 yeni nümunədən neçəsində $p \lt 0.05$ alındığını göstərir — yəni testin **gücünü**.
+
+<Demo id="sq-regression-significance" />
+
+- $n = 3$ ilə “Yeni nümunə” düyməsini bir neçə dəfə basın: R² vəhşicəsinə dəyişir, p isə nadir hallarda 0.05-dən kiçik olur.
+- $n$-i 30-a qaldırın: R² sabitləşir, p demək olar ki, həmişə kiçikdir.
+- Həqiqi meyli 0 edin: p-dəyər təxminən 5% hallarda 0.05-dən kiçik çıxır — yalançı müsbətlər, 3-cü fəsildəki kimi.
+
+</Section>
+
+<Section id="python">
+
+F statistikası və p-dəyər əl ilə və scipy ilə; sonra əlaqəsiz 3 nöqtənin R²-ı:
+
+<PythonExample id="sq04.code.significance" />
+
+- Əl ilə hesablanmış p scipy-nin `linregress` nəticəsi ilə üst-üstə düşür.
+- Əlaqəsiz təsadüfi 3 nöqtədə R² > 0.8 olma payı 29%-dir. Kiçik nümunədə R² çox aldadıcıdır.
+
+</Section>
+
+<Section id="summary">
+
+- **R²** əlaqənin gücünü, **p-dəyər** onun etibarlılığını ölçür.
+- **F statistikası** = (izah olunan dəyişkənlik / əlavə parametr sayı) / (qalıq dəyişkənlik / $(n - p)$).
+- Az nöqtə ilə böyük R² təsadüfən asanlıqla yaranır; p-dəyər bunu nəzərə alır.
+
+</Section>

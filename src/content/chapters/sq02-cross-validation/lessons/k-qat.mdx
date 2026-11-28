@@ -1,0 +1,91 @@
+<Section id="procedure">
+
+<Term id="k-fold-cross-validation" full /> belə işləyir. 24 kolumuzu götürək və $k = 4$ seçək.
+
+1. **Qarışdırın və bölün.** Nöqtələri təsadüfi qarışdırıb 4 bərabər hissəyə (“qata”) bölürük. Hər qatda 6 nöqtə olur.
+2. **Birinci tur.** 1-ci qatı kənara qoyuruq — o, test dəstidir. Modeli qalan 3 qatla (18 nöqtə) öyrədirik və 1-ci qatda test xətasını hesablayırıq.
+3. **İkinci tur.** İndi 2-ci qat testdir, 1-ci, 3-cü və 4-cü qatlar təlim. Yenidən öyrədib xətanı hesablayırıq.
+4. **Üçüncü və dördüncü turlar** eyni qayda ilə.
+5. **Ortalayın.** Dörd test xətasının ortası modelin çarpaz yoxlama balıdır.
+
+Sxem belə görünür (T — test, ■ — təlim):
+
+| Tur | Qat 1 | Qat 2 | Qat 3 | Qat 4 |
+|---|---|---|---|---|
+| 1 | T | ■ | ■ | ■ |
+| 2 | ■ | T | ■ | ■ |
+| 3 | ■ | ■ | T | ■ |
+| 4 | ■ | ■ | ■ | T |
+
+Bu sxemin üç gözəl xüsusiyyəti var:
+
+- **Hər nöqtə düz bir dəfə test olunur.** Heç bir nöqtə “şanslı” və ya “şanssız” bölgüyə düşüb nəticəni təhrif edə bilməz.
+- **Hər nöqtə $k - 1$ dəfə təlimdə iştirak edir.** Məlumat israf olunmur.
+- **$k$ ədəd xəta alırıq.** Onların ortası daha etibarlı təxmindir, səpələnməsi isə nəticənin nə qədər qeyri-müəyyən olduğunu göstərir.
+
+$$
+\text{CV}_{(k)} = \frac{1}{k} \sum_{j=1}^{k} \text{MSE}_j
+$$
+
+Burada $\text{MSE}_j$ — $j$-ci qatın test nöqtələrindəki orta kvadratik xətadır (SSR / nöqtə sayı). SSR əvəzinə orta götürürük, çünki qatlarda nöqtə sayı bir qədər fərqli ola bilər.
+
+</Section>
+
+<Section id="simulation">
+
+Demoda yuxarıdakı xanalar 24 nöqtəni göstərir (gübrə miqdarına görə sıralanıb), rəqəm isə hər nöqtənin hansı qata düşdüyünü. Oxlarla qatları bir-bir keçin: qrafikdə həmin turun modeli və test qalıqları görünür. Aşağıdakı sütunlar hər qatın xətasıdır.
+
+<Demo id="sq-kfold-visual" />
+
+Sınayın:
+
+- $k$-nı 2-dən LOO-ya qədər dəyişin. Model seçimində qalib demək olar ki, həmişə əyridir.
+- $k = 3$ seçin. Bu qarışdırmada xətt cüzi fərqlə qalib gəlir! Bir qatın test nöqtələri təsadüfən əyri üçün çətin yerə düşüb. Çarpaz yoxlama şansın təsirini **azaldır**, amma tam aradan qaldırmır. Ona görə praktikada çox vaxt çarpaz yoxlamanı fərqli qarışdırmalarla bir neçə dəfə təkrarlayıb nəticələri yenidən ortalayırlar (*repeated k-fold*).
+- Hər qatın xətası bir-birindən çox fərqlənə bilər. Bu normaldır — məhz ona görə ortalayırıq.
+
+</Section>
+
+<Section id="choosing-k">
+
+$k$ neçə olmalıdır? Bu bir kompromisdir:
+
+| | Kiçik $k$ (məs., 2–3) | Böyük $k$ (məs., 10, LOO) |
+|---|---|---|
+| Hər turda təlim məlumatı | az (yarısı və ya üçdə ikisi) | demək olar ki, hamısı |
+| Xəta təxmini | pessimist (model az məlumatla öyrənir) | həqiqi xətaya yaxın |
+| Hesablama | sürətli ($k$ dəfə öyrətmə) | yavaş |
+
+Praktikada ən çox **5** və ya **10** qat istifadə olunur. Bu qiymətlər təcrübədə yaxşı tarazlıq verir.
+
+<Callout variant="warning" title="Qatlar arasında məlumat sızması">
+Ön emal addımları (məsələn, standartlaşdırma üçün orta və standart kənarlaşmanın hesablanması) da hər turda **yalnız təlim qatlarında** hesablanmalıdır. Əks halda test məlumatı haqqında informasiya modelə “sızır” və nəticə həddən artıq optimist olur. scikit-learn-də bunun üçün `Pipeline` istifadə olunur.
+</Callout>
+
+</Section>
+
+<Section id="worked-example">
+
+Kiçik ədədi nümunə ilə prosesi tamamlayaq. Fərz edin ki, 4-qat çarpaz yoxlamada düz xəttin qat xətaları belədir (dərsin Python kodundan):
+
+$$
+\text{MSE}_1 = 0.212, \quad \text{MSE}_2 = 0.351, \quad \text{MSE}_3 = 0.065, \quad \text{MSE}_4 = 0.022
+$$
+
+Orta:
+
+$$
+\text{CV}_{(4)} = \frac{0.212 + 0.351 + 0.065 + 0.022}{4} = \frac{0.650}{4} \approx 0.163
+$$
+
+Eyni qatlarda kvadratik əyrinin ortası 0.118 alındı. $0.118 \lt 0.163$, deməli, əyri seçilir. Diqqət edin: əgər yalnız 4-cü qatı test dəsti kimi istifadə etsəydik, düz xəttin xətası 0.022 olardı və o, əla model kimi görünərdi.
+
+</Section>
+
+<Section id="summary">
+
+- **k-qat çarpaz yoxlama:** məlumatı $k$ qata bölün, hər qatı bir dəfə test kimi istifadə edin, $k$ xətanı ortalayın.
+- Hər nöqtə düz bir dəfə test olunur, məlumat israf olunmur.
+- Adətən $k = 5$ və ya $10$ seçilir.
+- Ön emal hər turda yalnız təlim qatlarında öyrənilməlidir.
+
+</Section>

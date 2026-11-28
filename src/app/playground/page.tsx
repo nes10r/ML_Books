@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageContainer, PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
-import { getChapterById, getDemos } from "@/lib/content/repository";
+import { chapterLabel, getChapterById, getDemos } from "@/lib/content/repository";
 import { t } from "@/lib/i18n/az";
 import { formatDuration } from "@/lib/utils";
 
@@ -24,7 +24,7 @@ export default function PlaygroundPage() {
                   <div className="grid size-9 place-items-center rounded-lg bg-primary-soft text-primary-soft-foreground">
                     <Sparkles className="size-4" aria-hidden />
                   </div>
-                  {chapter && <Badge variant="muted">{t.lesson.chapter} {chapter.number}</Badge>}
+                  {chapter && <Badge variant="muted">{chapterLabel(chapter)}</Badge>}
                   <Badge variant="outline">
                     <Clock aria-hidden />
                     {formatDuration(d.estimatedDuration)}

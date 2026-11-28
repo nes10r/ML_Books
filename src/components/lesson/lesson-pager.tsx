@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { LessonRef } from "@/lib/content/repository";
-import { lessonHref } from "@/lib/content/repository";
+import { chapterLabel, lessonHref } from "@/lib/content/repository";
 import { t } from "@/lib/i18n/az";
 
 export function LessonPager({ previous, next }: { previous?: LessonRef; next?: LessonRef }) {
@@ -30,7 +30,7 @@ export function LessonPager({ previous, next }: { previous?: LessonRef; next?: L
             <span className="mt-1 block font-medium group-hover:text-primary">{next.lesson.title}</span>
             {next.chapter.id !== previous?.chapter.id && next.chapter.number > (previous?.chapter.number ?? 0) && (
               <span className="mt-0.5 block text-xs text-muted-foreground">
-                {t.lesson.chapter} {next.chapter.number}
+                {chapterLabel(next.chapter)}
               </span>
             )}
           </Link>

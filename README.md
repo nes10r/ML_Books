@@ -1,6 +1,13 @@
-# ML Akademiya — Praktik Maşın Öyrənməsi
+# ML Akademiya
 
-Azərbaycan dilində interaktiv, vizual və mərhələli Machine Learning öyrənmə platforması. Mövzu ardıcıllığı Aurélien Géron-un *Hands-On Machine Learning with Scikit-Learn and PyTorch* (O'Reilly) kitabına əsaslanır. Bütün izahlar, diaqramlar, simulyasiyalar, kodlar və tapşırıqlar orijinal hazırlanıb.
+Azərbaycan dilində interaktiv, vizual və mərhələli Machine Learning öyrənmə platforması. Platforma kitablara əsaslanan bir neçə kursdan ibarətdir. Ana səhifədə kitablar seçilir, hər kitabın öz fəsil siyahısı var:
+
+| Kurs | Əsaslandığı kitab | URL | Vəziyyət |
+|---|---|---|---|
+| **Praktik Maşın Öyrənməsi** (HOML) | Aurélien Géron, *Hands-On Machine Learning with Scikit-Learn and PyTorch* (O'Reilly) | `/books/praktik-mashin-oyrenmesi` | 19/19 fəsil |
+| **Vizual ML Bələdçisi** (StatQuest) | Josh Starmer, *The StatQuest Illustrated Guide to Machine Learning* | `/books/vizual-ml-beledcisi` | 5/12 fəsil |
+
+Kitablar yalnız mövzu ardıcıllığı üçün istinaddır. Bütün izahlar, diaqramlar, simulyasiyalar, kodlar, məlumat dəstləri və tapşırıqlar bu platforma üçün orijinal hazırlanıb.
 
 > Memarlıq və data modeli haqqında ətraflı: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
@@ -35,6 +42,7 @@ Python nümunələri üçün (ixtiyari): `pip install numpy pandas scipy scikit-
 - Fəsil 6–8: skriptlər müstəqildir və yalnız NumPy + scikit-learn tələb edir (sintetik məlumat və daxili `load_digits`): `python src/content/chapters/06-ensemble-learning/code/random_forest.py`, `python src/content/chapters/07-dimensionality-reduction/code/pca_digits.py`, `python src/content/chapters/08-unsupervised-learning/code/dbscan.py`. `manifold.py` (t-SNE) bir neçə saniyə çəkə bilər.
 - Fəsil 9: scikit-learn ilə; `regression_mlp.py` Bakı mənzilləri CSV-ni platformanın `public/data` qovluğundan oxuyur: `python src/content/chapters/09-intro-to-neural-networks/code/perceptron.py`.
 - Fəsil 10–19: PyTorch (CPU) ilə; hər skript oflayn işləyir (daxili `load_digits`, platformanın CSV faylları, sintetik məlumat və ya platformanın öz dərs mətnlərindən yığılmış korpus). Ortaq modullar (`digits_data.py`, `metro_data.py`, `corpus.py`, `dates_data.py`) skriptlərlə eyni qovluqdadır, skriptləri ona görə öz qovluğunda işlədin: `cd src/content/chapters/13-sequences-rnn-cnn/code && python rnn_forecast.py`. Seq2seq, mini-GPT, BERT, REINFORCE və DQN skriptləri CPU-da bir neçə dəqiqə çəkir. Fəsil 19 Gymnasium tələb etmir (`cartpole_env.py`); quraşdırılıbsa, `gym.make("CartPole-v1")` ilə əvəz etmək olar. RL nəticələri toxumdan və platformadan asılı olaraq fərqlənə bilər.
+- Vizual ML Bələdçisi (Fəsil 1–5): NumPy, SciPy və scikit-learn ilə; skriptlər müstəqildir (məlumat skriptin içindədir): `python src/content/chapters/sq03-statistics-fundamentals/code/p_values.py`. Eyni kiçik məlumat dəstləri `src/lib/ml/statquest-data.ts`-də də var, ona görə dərslərdəki, demolardakı və Python çıxışlarındakı rəqəmlər üst-üstə düşür.
 - Məlumat dəstlərini yenidən yaratmaq: `python scripts/generate_baku_apartments.py`, `python scripts/generate_digits_data.py`
 
 ## Hazır funksiyalar (Implemented)
@@ -68,12 +76,14 @@ Python nümunələri üçün (ixtiyari): `pip install numpy pandas scipy scikit-
 - **Chapter 17 (tam):** 5 dərs (yaddaş və hesablama → kvantlaşdırma → səmərəli diqqət və KV keş → distillyasiya, LoRA, budama → təlim və xidmət), 3 demo (ədəd formatları fp32/fp16/bf16/fp8, absmax kvantlaşdırma, KV keş), 5 skript, 6 test, 5 tapşırıq, 1 SVG, 13 termin.
 - **Chapter 18 (tam):** 5 dərs (avtokodlayıcılar və PCA → küy təmizləyən, seyrək, konvolyusiyalı → VAE → GAN-lar → diffuziya modelləri), 3 demo (avtokodlayıcının darboğazı — real rəqəmlərlə, brauzerdə öyrədilən 1D GAN, dəqiq skorla 2D diffuziya), 5 skript + ortaq modul, 6 test, 5 tapşırıq, 1 SVG, 17 termin.
 - **Chapter 19 (tam):** 5 dərs (giriş və siyasət axtarışı → siyasət qradiyentləri, REINFORCE → MDP, Bellman, dəyər iterasiyası, Q-öyrənmə, kəşfiyyat → DQN → aktyor–tənqidçi, PPO, RLHF), 3 demo (brauzerdə CartPole və REINFORCE ilə xətti siyasət, buzlu göldə Q-öyrənmə vs dəyər iterasiyası, ε-acgöz/UCB quldur məsələsi), 5 skript + ortaq `cartpole_env.py` (Gymnasium CartPole-v1 fizikası, əlavə paket tələb etmir), 6 test, 5 tapşırıq, 1 SVG, 26 termin. Bununla bütün 19 fəsil tamamlanır.
+- **Çox kitablı struktur:** `course.books` (kitab → hissələr → fəsillər), `/books/[bookSlug]` səhifəsi, ana səhifədə kitab kartları, kitablara görə qruplaşdırılmış kurikulum, kitab daxilində qalan sol naviqasiya və dərs paginasiyası, kitablar arasında təkrarlanan fəsil nömrələri üçün etiketlər (`StatQuest · Fəsil 3`).
+- **Vizual ML Bələdçisi, Fəsil 1–5 (tam):** 19 dərs (ML nədir, təlim/test, məlumat növləri, yanlılıq–dispersiya → çarpaz yoxlama, k-qat, LOO və hiperparametr seçimi → histoqramlar, ehtimal paylanmaları, qalıqlar/SSR/MSE, R², p-dəyərlər → ən kiçik kvadratlar, F testi, çoxlu reqressiya → qradiyent enmə addım-addım, zəncir qaydası, iki parametr, SGD), 18 interaktiv demo, 14 Python skripti (real çıxışlarla), 109 quiz sualı, 17 tapşırıq, 31 yeni lüğət termini. Fəsil 6–12 “hazırlanır” statusundadır.
 - **“Bakı metrosu: gündəlik sərnişinlər”:** orijinal sintetik zaman sırası (2021–2024, 1 461 gün; trend, həftəlik/illik mövsümilik, bayramlar, temperatur). Generator: `scripts/generate_metro_ridership.py`.
 - **Mətn korpusu (Fəsil 14–15):** NLP skriptləri korpus kimi platformanın öz orijinal Azərbaycan dilli dərslərindən (Fəsil 1–8) istifadə edir — müəllif hüququ problemi yoxdur və korpus oflayn mövcuddur.
 - **Media arxitekturası:** `image`, `video` (altyazılarla), `embed` (YouTube-nocookie/Vimeo) tipləri bir `<Media id>` komponenti ilə.
 - **Lokal proqres:** dərs ziyarəti və tamamlanması, quiz cəhdləri və ən yaxşı nəticə, “davam et” düyməsi, proqres səhifəsi, təsdiqlə sıfırlama. `localStorage` + Zod validasiya + tablar arası sinxronizasiya.
 - **Əlçatanlıq:** semantik landmark-lar, `aria-current`, klaviatura ilə idarə olunan kontrollar, `role="img"` + təsviri olan qrafiklər, `aria-live` nəticələr, rəngdən asılı olmayan markerlər, `prefers-reduced-motion`.
-- **Testlər (596):** neyron şəbəkə kitabxanası (aktivasiyaların törəmələri, geriyə yayılma və dropout üçün qradiyent yoxlaması, Adam), yayımlama qaydaları, 2D optimizatorlar və cədvəllər, konvolyusiya/pooling/IoU/NMS (torchvision nəticələri ilə uyğunluq), metro sırasında əsas proqnozların Python nəticələri ilə uyğunluğu, LSTM, BPE, şüa axtarışı, diqqət və mövqe kodları, Chapter 9–19 demoları, ViT yamaqları və InfoNCE, ədəd formatlarının yuvarlaqlaşdırılması və kvantlaşdırma, GAN və dəqiq skorlu diffuziya, CartPole fizikası, REINFORCE, dəyər iterasiyası (Python nəticəsi ilə uyğunluq), Q-öyrənmə və quldur strategiyaları, ansambllar (səsvermə nəzəriyyəsi, OOB, Extra-Trees, qradiyent artırma), PCA (scikit-learn ilə uyğunluq), k-means++/silhouette/DBSCAN/EM, Chapter 6–8 demoları, CART (scikit-learn ilə uyğunluq), Chapter 5 demoları, qradiyent enmə, koordinat enməsi (KKT), logistik reqressiya, Chapter 4 demolarının animasiya testləri, təsnifat metrikaları (TP/FP, precision, recall, F1, ROC AUC, AP), Chapter 3 demolarının Python nəticələri ilə uyğunluğu, CSV parser, statistika, bölgü və CV funksiyaları, dataset faylının sxemə uyğunluğu, Chapter 2 demolarının real məlumatla smoke testləri, həmçinin: ML alqoritmləri, məzmun bütövlüyü (MDX ↔ metadata), validator, sxemlər, proqres, quiz məntiqi və komponenti, lüğət axtarışı, demoların smoke testləri.
+- **Testlər (704):** çox kitablı validasiya və naviqasiya (kitab daxilində nömrələr, kitab sərhədini keçməyən paginasiya), StatQuest statistika kitabxanası (SciPy ilə uyğunluq: t-test, F testi, binomial/Puasson/normal, ən kiçik kvadratlar), 18 StatQuest demosu, neyron şəbəkə kitabxanası (aktivasiyaların törəmələri, geriyə yayılma və dropout üçün qradiyent yoxlaması, Adam), yayımlama qaydaları, 2D optimizatorlar və cədvəllər, konvolyusiya/pooling/IoU/NMS (torchvision nəticələri ilə uyğunluq), metro sırasında əsas proqnozların Python nəticələri ilə uyğunluğu, LSTM, BPE, şüa axtarışı, diqqət və mövqe kodları, Chapter 9–19 demoları, ViT yamaqları və InfoNCE, ədəd formatlarının yuvarlaqlaşdırılması və kvantlaşdırma, GAN və dəqiq skorlu diffuziya, CartPole fizikası, REINFORCE, dəyər iterasiyası (Python nəticəsi ilə uyğunluq), Q-öyrənmə və quldur strategiyaları, ansambllar (səsvermə nəzəriyyəsi, OOB, Extra-Trees, qradiyent artırma), PCA (scikit-learn ilə uyğunluq), k-means++/silhouette/DBSCAN/EM, Chapter 6–8 demoları, CART (scikit-learn ilə uyğunluq), Chapter 5 demoları, qradiyent enmə, koordinat enməsi (KKT), logistik reqressiya, Chapter 4 demolarının animasiya testləri, təsnifat metrikaları (TP/FP, precision, recall, F1, ROC AUC, AP), Chapter 3 demolarının Python nəticələri ilə uyğunluğu, CSV parser, statistika, bölgü və CV funksiyaları, dataset faylının sxemə uyğunluğu, Chapter 2 demolarının real məlumatla smoke testləri, həmçinin: ML alqoritmləri, məzmun bütövlüyü (MDX ↔ metadata), validator, sxemlər, proqres, quiz məntiqi və komponenti, lüğət axtarışı, demoların smoke testləri.
 
 ## Gözləyən funksiyalar (Pending)
 
@@ -96,6 +106,13 @@ Bunlar **implementasiya edilməyib** (inteqrasiya planı üçün [ARCHITECTURE.m
 5. **Statik generasiya:** server və DB tələb olunmur, istənilən statik hostinqə yerləşdirilə bilər.
 6. **Saf ML məntiqi** (`lib/ml/`) UI-dan ayrıdır və testlərlə yoxlanılır. Simulyasiyalar deterministikdir (seed), hamı eyni şəkli görür.
 7. **Proqres** repository interfeysi arxasındadır. Server sinxronizasiyası üçün yalnız adapter yazmaq lazımdır.
+
+## Yeni kitab necə əlavə olunur
+
+1. `src/content/course.ts`-də `books` massivinə kitab əlavə edin (`id`, `slug`, `shortTitle`, `title`, `subtitle`, `description`, `highlights`, `source`).
+2. Eyni faylda kitabın hissələrini `parts`-a `bookId` ilə əlavə edin.
+3. Fəsillər `planned.ts`-də yer tutucu kimi, hazır olanlar isə öz qovluqlarında yaradılır. İkinci və sonrakı kitabların fəsil ID-ləri öz prefiksi ilə yazılır (məs., `sq01`), qovluq adı `<id>-<slug>` olur (məs., `sq01-ml-fundamentals`). Fəsil nömrələri kitab daxilində unikal olmalıdır, slug-lar isə bütün platformada.
+4. Ana səhifə, `/books/[slug]`, kurikulum və naviqasiya avtomatik yenilənir.
 
 ## Yeni fəsil necə əlavə olunur
 
